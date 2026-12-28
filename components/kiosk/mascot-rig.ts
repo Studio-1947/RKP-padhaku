@@ -1,3 +1,4 @@
+import film from "@/components/kiosk/arm-lift.json";
 import type { MascotMood } from "@/components/kiosk/mascot";
 
 /**
@@ -5,30 +6,42 @@ import type { MascotMood } from "@/components/kiosk/mascot";
  * a fine mesh and the vertex shader bends it: the torso breathes and sways over
  * planted feet, the head tilts, and the tote bag swings. weights.png says how
  * much each spot belongs to the bag (G) and the head (B). The free arm is
- * drawn behind the robe from arms.webp, which holds eight drawings of it from
- * hanging to raised.
+ * drawn behind the robe. It is a still drawing while it hangs or waves, and the
+ * frames of a short film (arm-lift.webp) while it goes up or comes down.
  */
 const W = 775;
 const H = 1100;
 /** Room around the picture so a hop or an arm swing is not cut off. */
 const MARGIN = 190;
 const SHOULDER = [185, 500];
+/** The two still arms: "at" in the full picture, "cut" in arms.webp, then elbow, wrist and fingertips. */
+const HANGING = { at: [0, 420, 216, 460], cut: [0.0199, 0.02083, 0.43035, 0.95833], joints: [85, 610, 75, 735, 85, 855] };
+const RAISED = { at: [-48.75, 257.5, 256.25, 345.0], cut: [0.47015, 0.02083, 0.50995, 0.71875], joints: [65, 520, 48, 423, 40, 270] };
 /**
- * The drawings of the arm. "at" is its place in the full picture, "cut" its place
- * in arms.webp, "joints" its elbow, wrist and fingertips, and "path" where those
- * joints should be at moment "when" of the lift. Each drawing is bent to follow
- * the path, so two neighbours are in the same pose when one fades to the next.
+ * Film frames, evenly spaced by how far the arm has moved ("when", from 0 to 1).
+ * "joints" is where three points on the arm are in that frame, and "path" where
+ * they would be if the film ran perfectly evenly.
  */
-const ARMS = [
-  { when: 0, at: [0, 420, 216, 460], cut: [0.00416, 0.02083, 0.08994, 0.95833], joints: [85, 610, 75, 735, 85, 855], path: [85, 610, 75, 735, 85, 855] }, // hanging
-  { when: 0.21, at: [-74.38, 435.0, 282.5, 340.62], cut: [0.09826, 0.02083, 0.11749, 0.70964], joints: [105, 605, 25, 670, -35, 755], path: [100, 606, 25, 675, -35, 757] }, // lifted a little
-  { when: 0.31, at: [-88.75, 435.0, 296.88, 283.75], cut: [0.21991, 0.02083, 0.12347, 0.59115], joints: [95, 590, 22, 635, -70, 700], path: [102, 594, 20, 635, -72, 697] }, // lifted
-  { when: 0.46, at: [-114.38, 432.5, 322.5, 210.0], cut: [0.34754, 0.02083, 0.13413, 0.4375], joints: [105, 580, 28, 588, -105, 585], path: [104, 582, 24, 592, -108, 588] }, // turning over
-  { when: 0.58, at: [-110.0, 435.0, 318.12, 210.62], cut: [0.48583, 0.02083, 0.13231, 0.4388], joints: [115, 575, 45, 590, -95, 540], path: [104, 570, 28, 565, -98, 500] }, // half open
-  { when: 0.78, at: [-113.75, 330.62, 321.88, 282.5], cut: [0.6223, 0.02083, 0.13387, 0.58854], joints: [105, 545, 20, 475, -60, 365], path: [100, 545, 20, 473, -58, 363] }, // open
-  { when: 0.88, at: [-93.12, 208.75, 300.0, 370.0], cut: [0.76033, 0.02083, 0.12477, 0.77083], joints: [95, 485, 37, 368, -40, 240], path: [84, 520, 22, 410, -45, 290] }, // nearly up
-  { when: 1, at: [-48.75, 257.5, 256.25, 345.0], cut: [0.88926, 0.02083, 0.10658, 0.71875], joints: [65, 520, 48, 423, 40, 270], path: [65, 520, 48, 423, 40, 270] }, // up
-];
+const FILM = film.frames.map(([when, x, y, w, h, left, top, width, height, ...points]) => ({
+  when,
+  at: [x, y, w, h],
+  cut: [left / film.size[0], top / film.size[1], width / film.size[0], height / film.size[1]],
+  joints: points.slice(0, 6),
+  path: points.slice(6),
+}));
+
+/** Where the three points are at any moment, so frames can glide to each other. */
+function filmPath(moment: number) {
+  let k = 0;
+  while (k < FILM.length - 2 && moment > FILM[k + 1].when) k++;
+  const t = Math.max(0, Math.min(1, (moment - FILM[k].when) / (FILM[k + 1].when - FILM[k].when)));
+  return FILM[k].path.map((from, axis) => from + (FILM[k + 1].path[axis] - from) * t);
+}
+
+/** Seconds to raise the arm and to let it down, and for one swing of the hand there and back. */
+const LIFT = 1.05;
+const LOWER = 1.1;
+const SWING = .86;
 const COLS = 80;
 const ROWS = 112;
 
@@ -115,29 +128,6 @@ void main() {
   colour = b + e * (1. - b.a);
 }`;
 
-/** Seconds to raise the arm and to let it down. */
-const LIFT = .8;
-const LOWER = .75;
-
-/** Shoulder, elbow, wrist and fingertips at a moment of the lift, on a smooth curve. */
-function armPath(moment: number) {
-  let k = 0;
-  while (k < ARMS.length - 2 && moment > ARMS[k + 1].when) k++;
-  const slope = (n: number, axis: number) => {
-    const before = ARMS[Math.max(0, n - 1)];
-    const after = ARMS[Math.min(ARMS.length - 1, n + 1)];
-    return (after.path[axis] - before.path[axis]) / (after.when - before.when);
-  };
-  const span = ARMS[k + 1].when - ARMS[k].when;
-  const t = (moment - ARMS[k].when) / span;
-  const joints = ARMS[k].path.map((from, axis) => {
-    const to = ARMS[k + 1].path[axis];
-    return (2 * t ** 3 - 3 * t ** 2 + 1) * from + (t ** 3 - 2 * t ** 2 + t) * span * slope(k, axis)
-      + (3 * t ** 2 - 2 * t ** 3) * to + (t ** 3 - t ** 2) * span * slope(k + 1, axis);
-  });
-  return [...SHOULDER, ...joints];
-}
-
 /** Turns every joint after the given one around it. */
 function spin(points: number[], around: number, angle: number) {
   const x = points[around * 2];
@@ -152,17 +142,10 @@ function spin(points: number[], around: number, angle: number) {
   }
 }
 
-/** How solid a drawing is: the next one appears over it, and only then does it go. */
-function shows(index: number, moment: number) {
-  const into = (n: number) => {
-    const from = ARMS[n].when;
-    const to = ARMS[n + 1].when;
-    return Math.max(0, Math.min(1, ((moment - from) / (to - from) - .28) / .44));
-  };
-  const came = index === 0 ? 1 : Math.min(1, into(index - 1) * 2);
-  const gone = index === ARMS.length - 1 ? 0 : Math.max(0, into(index) * 2 - 1);
-  return Math.min(came, 1 - gone);
-}
+const between = (from: number, to: number, value: number) => {
+  const t = Math.max(0, Math.min(1, (value - from) / (to - from)));
+  return t * t * (3 - 2 * t);
+};
 
 type Pose = { breath: number; lean: number; head: number; bag: number; hop: number; squash: number; brow: number; smile: number; lid: number };
 
@@ -204,9 +187,11 @@ export function startRig(host: HTMLElement, firstMood: MascotMood, onLive: (live
   let frame = 0;
   let moodAt = performance.now();
   let pokedAt = -1e9;
-  let waveFrom = -1e9;
   let waveUntil = -1e9;
   let raised = 0;
+  let pace = 0;
+  let beat = 0;
+  let strength = 0;
   let swing = 0;
   let flick = 0;
   const arm = { shoulder: 0, elbow: 0 };
@@ -251,8 +236,8 @@ export function startRig(host: HTMLElement, firstMood: MascotMood, onLive: (live
     }
     const poked = (now - pokedAt) / 1000;
     if (poked < .75) {
-      goal.squash += .07 * Math.exp(-poked * 5) * Math.cos(poked * 17);
-      goal.hop += poked > .1 && poked < .55 ? 30 * Math.sin((poked - .1) / .45 * Math.PI) : 0;
+      goal.squash += .022 * Math.sin(poked / .75 * Math.PI * 2);
+      goal.hop += 9 * Math.sin(poked / .75 * Math.PI) ** 2;
     }
     const waving = now < waveUntil;
     if (waving) { goal.brow += 6; goal.smile += 4; goal.head += .035; goal.lean += 5; }
@@ -273,12 +258,17 @@ export function startRig(host: HTMLElement, firstMood: MascotMood, onLive: (live
     for (const key of ["breath", "lean", "head", "brow", "smile"] as const) pose[key] += (goal[key] - pose[key]) * soft;
     arm.shoulder += (goal.arm - arm.shoulder) * soft;
     arm.elbow += (goal.bend - arm.elbow) * soft;
-    raised = Math.max(0, Math.min(1, raised + (waving ? step / LIFT : -step / LOWER)));
-    // Once up, the forearm rocks and the hand follows a moment later.
-    const beat = Math.max(0, (now - waveFrom) / 1000 - LIFT * .9) / .72 * Math.PI * 2;
-    const strength = Math.max(0, raised - .8) / .2 * Math.min(1, beat);
-    swing = strength * (-.05 - .17 * Math.sin(beat));
-    flick = strength * -.09 * Math.sin(beat - .9);
+    // Speed changes gradually, so a second tap on the way down turns it around softly.
+    const holdUp = waving || strength > .02;
+    pace += ((holdUp ? 1 / LIFT : -1 / LOWER) - pace) * (1 - Math.exp(-step * 14));
+    raised = Math.max(0, Math.min(1, raised + pace * step));
+    // Once up, the forearm rocks and the hand follows a moment later. The swing
+    // grows from nothing and fades to nothing before the arm comes down.
+    if (raised >= 1) beat += step / SWING * Math.PI * 2;
+    else if (raised < .9) beat = 0;
+    strength += ((raised >= 1 && now < waveUntil - 550 ? 1 : 0) - strength) * (1 - Math.exp(-step * 7));
+    swing = strength * (-.05 - .16 * Math.sin(beat));
+    flick = strength * -.08 * Math.sin(beat - .9);
     const hopBefore = pose.hop;
     for (const key of ["hop", "squash"] as const) pose[key] += (goal[key] - pose[key]) * quick;
 
@@ -302,24 +292,44 @@ export function startRig(host: HTMLElement, firstMood: MascotMood, onLive: (live
     gl.clear(gl.COLOR_BUFFER_BIT);
     for (const key of Object.keys(pose) as (keyof Pose)[]) gl.uniform1f(places[key], pose[key]);
     gl.uniform2f(places.look, look.x, look.y);
-    const lift = raised * raised * (3 - 2 * raised);
-    const loose = 1 - Math.min(1, lift * 4);
-    const goal = armPath(lift);
-    spin(goal, 0, arm.shoulder * loose);
-    spin(goal, 1, arm.elbow * loose + swing);
-    spin(goal, 2, flick);
+    const lift = raised ** 3 * (raised * (raised * 6 - 15) + 10);
     gl.uniform1i(places.isArm, 1);
-    gl.uniform1i(places.body, 3);
-    gl.uniform2fv(places.goal, goal);
-    ARMS.forEach(({ at, cut, joints }, index) => {
-      const fade = Math.min(shows(index, lift), 1);
-      if (fade <= 0) return;
+    const still = (drawing: typeof HANGING, goal: number[], fade: number) => {
+      gl.uniform1i(places.body, 3);
       gl.uniform1f(places.fade, fade);
-      gl.uniform4fv(places.place, at);
-      gl.uniform4fv(places.cut, cut);
-      gl.uniform2fv(places.joint, [...SHOULDER, ...joints]);
+      gl.uniform4fv(places.place, drawing.at);
+      gl.uniform4fv(places.cut, drawing.cut);
+      gl.uniform2fv(places.joint, [...SHOULDER, ...drawing.joints]);
+      gl.uniform2fv(places.goal, goal);
       gl.drawElements(gl.TRIANGLES, COLS * ROWS * 6, gl.UNSIGNED_SHORT, 0);
-    });
+    };
+    const path = filmPath(lift);
+    // Each still arm is in the same pose as its end of the film where they meet.
+    const joinLow = .05;
+    const joinHigh = .985;
+    if (lift < joinLow) {
+      const loose = 1 - between(0, joinLow * .6, lift);
+      const goal = [...SHOULDER, ...HANGING.joints.map((from, axis) => from + path[axis] - FILM[0].path[axis])];
+      spin(goal, 0, arm.shoulder * loose);
+      spin(goal, 1, arm.elbow * loose);
+      still(HANGING, goal, 1);
+    }
+    if (lift > 0 && lift < 1) {
+      const frame = FILM.reduce((best, next) => Math.abs(next.when - lift) < Math.abs(best.when - lift) ? next : best);
+      gl.uniform1i(places.body, 4);
+      gl.uniform1f(places.fade, between(joinLow * .5, joinLow, lift));
+      gl.uniform4fv(places.place, frame.at);
+      gl.uniform4fv(places.cut, frame.cut);
+      gl.uniform2fv(places.joint, [...SHOULDER, ...frame.joints]);
+      gl.uniform2fv(places.goal, [...SHOULDER, ...path]);
+      gl.drawElements(gl.TRIANGLES, COLS * ROWS * 6, gl.UNSIGNED_SHORT, 0);
+    }
+    if (lift > joinHigh) {
+      const goal = [...SHOULDER, ...RAISED.joints];
+      spin(goal, 1, swing);
+      spin(goal, 2, flick);
+      still(RAISED, goal, between(joinHigh, 1, lift));
+    }
     gl.uniform1i(places.isArm, 0);
     gl.uniform1i(places.body, 0);
     gl.drawElements(gl.TRIANGLES, COLS * ROWS * 6, gl.UNSIGNED_SHORT, 0);
@@ -329,7 +339,7 @@ export function startRig(host: HTMLElement, firstMood: MascotMood, onLive: (live
   const lost = () => { stopped = true; cancelAnimationFrame(frame); canvas.style.visibility = "hidden"; onLive(false); };
   canvas.addEventListener("webglcontextlost", lost);
 
-  void Promise.all(["torso.webp", "iris.webp", "weights.png", "arms.webp"].map((name) => loadImage(`/mascot/${name}`))).then((images) => {
+  void Promise.all(["torso.webp", "iris.webp", "weights.png", "arms.webp", "arm-lift.webp"].map((name) => loadImage(`/mascot/${name}`))).then((images) => {
     if (stopped) return;
     gl.useProgram(made);
     images.forEach((image, unit) => {
@@ -379,8 +389,7 @@ export function startRig(host: HTMLElement, firstMood: MascotMood, onLive: (live
       const now = performance.now();
       pokedAt = now;
       // Tapping again keeps the wave going instead of starting it over.
-      if (now > waveUntil) waveFrom = now;
-      waveUntil = now + 3000;
+      waveUntil = now + 4100;
     },
     lookAt(x, y) { touch.x = x; touch.y = y; touchedAt = performance.now(); },
     stop() {
