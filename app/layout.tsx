@@ -6,7 +6,7 @@ const display = Rozha_One({ weight: "400", subsets: ["devanagari", "latin"], var
 const reading = Tiro_Devanagari_Hindi({ weight: "400", subsets: ["devanagari", "latin"], variable: "--font-reading" });
 const ui = Mukta({ weight: ["400", "600", "800"], subsets: ["devanagari", "latin"], variable: "--font-ui" });
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#a3142a" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#d61f27" };
 
 export const metadata: Metadata = {
   other: { google: "notranslate" },

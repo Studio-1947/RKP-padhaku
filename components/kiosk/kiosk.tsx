@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import OpenReader, { type Passage } from "@/components/open-reader";
 import { IDLE_SECONDS, WARNING_SECONDS } from "@/components/kiosk/config";
-import { HangingLetters } from "@/components/kiosk/hanging-letters";
 import { Mascot } from "@/components/kiosk/mascot";
 import { BrandLogo } from "@/components/brand-logo";
 import { endReaderSession } from "@/lib/reader-storage";
@@ -63,11 +62,11 @@ export function Kiosk({ passages, quiz }: { passages: Passage[]; quiz: QuizItem[
   }, [awake, finish, touch]);
 
   if (!awake) return <main className="k-attract">
-    <HangingLetters />
+    <div className="k-scene" aria-hidden="true"><i /><i /><i /><b /></div>
     <div className="k-attract-copy">
-      <BrandLogo on="dark" className="k-attract-logo" />
+      <BrandLogo on="light" className="k-attract-logo" />
       <h1>आइए, ज़ोर से पढ़ें!</h1>
-      <button className="k-button is-gold is-huge" disabled={ending} onClick={() => setAwake(true)}>शुरू करने के लिए छुएँ<small>Touch to start</small></button>
+      <button className="k-button is-main is-huge" disabled={ending} onClick={() => setAwake(true)}>शुरू करने के लिए छुएँ<small>Touch to start</small></button>
     </div>
     <Mascot className="k-attract-mascot" />
   </main>;
@@ -76,7 +75,7 @@ export function Kiosk({ passages, quiz }: { passages: Passage[]; quiz: QuizItem[
     <OpenReader key={visitor} passages={passages} quiz={quiz} onFinish={finish} onBusy={setBusy} />
     {secondsLeft !== null && <div className="k-idle" role="alertdialog" aria-label="क्या आप यहीं हैं?"><div>
       <Mascot mood="think" /><h2>क्या आप यहीं हैं?</h2><p>{secondsLeft} सेकंड में नया खेल शुरू होगा।<small>Still there? Starting over in {secondsLeft} seconds.</small></p>
-      <button className="k-button is-gold" onClick={() => { touch(); setSecondsLeft(null); }}>हाँ, मैं यहीं हूँ</button>
+      <button className="k-button is-main" onClick={() => { touch(); setSecondsLeft(null); }}>हाँ, मैं यहीं हूँ</button>
     </div></div>}
   </>;
 }

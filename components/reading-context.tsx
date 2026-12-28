@@ -19,7 +19,7 @@ export function ScoreGuide({ hindi }: { hindi: boolean }) {
     <summary className="cursor-pointer text-sm font-semibold">{hindi ? "स्कोर कैसे बनता है?" : "How is the score calculated?"}</summary>
     <p className="mt-3 text-sm text-stone-600">{hindi ? "हर माप 0–100। भार के अनुसार जोड़कर निकटतम पूरे अंक में कुल स्कोर बनता है।" : "Each metric is 0–100. We multiply by these weights, add them and round to a whole-number score."}</p>
     <dl className="mt-4 grid grid-cols-1 md:grid-cols-4 gap-4 divide-y md:divide-y-0 md:divide-x divide-stone-100 border-t border-stone-100 md:border-none pt-4 md:pt-0">{rows.map(([name, weight, explanation]) => <div key={name} className="pt-3 pb-1 md:py-0 md:pl-4 first:pt-0 md:first:pl-0">
-      <dt className="flex justify-between gap-3 text-sm font-semibold"><span>{name}</span><span className="text-[#b42332]">{weight}</span></dt>
+      <dt className="flex justify-between gap-3 text-sm font-semibold"><span>{name}</span><span className="text-[#d61f27]">{weight}</span></dt>
       <dd className="mt-1 text-sm leading-6 text-stone-600">{explanation}</dd>
     </div>)}</dl>
     <p className="mt-4 text-xs leading-5 text-stone-500">{hindi ? "यह अभ्यास का अनुमान है, उच्चारण की जाँच नहीं। माइक्रोफ़ोन, इंटरनेट और browser की पहचान परिणाम को प्रभावित करते हैं।" : "This is a practice estimate, not a pronunciation assessment. Microphone quality, connection and browser recognition affect the result."}</p>
@@ -49,7 +49,7 @@ export function Leaderboard({ hindi, refresh }: { hindi: boolean; refresh: strin
       : state === "error" ? <p className="mt-4 text-sm">{hindi ? "सूची अभी उपलब्ध नहीं है। बाद में फिर देखें।" : "The leaderboard is temporarily unavailable."}</p>
       : !entries.length ? <p className="mt-4 text-sm text-stone-600">{hindi ? "अभी कोई सहभागी नहीं। पाठ पूरा करें और जुड़ें।" : "No entries yet. Complete a reading and opt in to join."}</p>
       : <ol className="mt-4 divide-y divide-stone-100">{entries.map((entry) => <li key={entry.reader_label} className="flex items-center gap-3 py-3 text-sm">
-        <span className="w-7 font-semibold text-[#b42332]">{entries.findIndex(row => row.best_score === entry.best_score) + 1}</span>
+        <span className="w-7 font-semibold text-[#d61f27]">{entries.findIndex(row => row.best_score === entry.best_score) + 1}</span>
         <span className="min-w-0 flex-1 truncate">{entry.reader_label}</span><span className="font-semibold tabular-nums">{entry.best_score}<span className="font-normal text-stone-400"> / 100</span></span>
       </li>)}</ol>}
   </section>;

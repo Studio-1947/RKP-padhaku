@@ -103,7 +103,7 @@ export function QuizScreen({ hindi, builtIn, privacy, onBusy, onSaved }: { hindi
     const correct = result.correctQuestionIds ? new Set(result.correctQuestionIds) : null;
     return <div className="k-split">
       <div className="k-side"><BigScore value={result.totalScore} label={tr("स्कोर", "Score")} /><h1>{cheer(result.totalScore, hindi)}</h1><Mascot mood={result.totalScore >= 55 ? "cheer" : "hello"} />
-        <button className="k-button is-gold" onClick={() => { if (quiz) deal(quiz); }}><RotateCcw />{tr("फिर खेलें", "Play again")}</button></div>
+        <button className="k-button is-main" onClick={() => { if (quiz) deal(quiz); }}><RotateCcw />{tr("फिर खेलें", "Play again")}</button></div>
       <div className="k-panel"><h2>{tr(`${result.totalQuestions} में से ${result.correctCount} सही`, `${result.correctCount} of ${result.totalQuestions} correct`)}</h2>
         <ol className="k-review">{round.map((question) => { const right = correct?.has(question.id); return <li key={question.id} className={right ? "is-right" : correct ? "is-wrong" : ""}>
           <i>{!correct ? round.indexOf(question) + 1 : right ? <Check aria-label={tr("सही", "Correct")} /> : <X aria-label={tr("गलत", "Wrong")} />}</i><div><p>{hindi ? question.question_hi : question.question_en}</p><small>{tr("आपका जवाब", "Your answer")}: {choice(question, answers[question.id])}</small></div>
@@ -120,6 +120,6 @@ export function QuizScreen({ hindi, builtIn, privacy, onBusy, onSaved }: { hindi
     <h1 key={question.id} className={text.length > 130 ? "is-long" : ""}>{text}</h1>
     <div className="k-options">{question.order.map((option, position) => <button key={`${question.id}-${option}`} type="button" aria-pressed={chosen === option} onClick={() => { pluck(position + index); setAnswers({ ...answers, [question.id]: option }); }}><i>{"कखगघङच"[position]}</i><span>{choice(question, option)}</span></button>)}</div>
     <div className="k-quiz-foot"><p>{tr("एक जवाब चुनें। स्कोर आख़िर में दिखेगा।", "Pick one. Your score comes at the end.")}</p>
-      <button className="k-button is-gold" disabled={chosen === undefined || saving} onClick={() => void next()}>{saving ? tr("जाँच रहा हूँ…", "Checking…") : index === round.length - 1 ? tr("स्कोर देखें", "See my score") : tr("अगला सवाल", "Next question")}</button></div>
+      <button className="k-button is-main" disabled={chosen === undefined || saving} onClick={() => void next()}>{saving ? tr("जाँच रहा हूँ…", "Checking…") : index === round.length - 1 ? tr("स्कोर देखें", "See my score") : tr("अगला सवाल", "Next question")}</button></div>
   </div>;
 }
