@@ -18,6 +18,7 @@
 2. Quiz: browser fetches question text/options -> reader submits eight answers -> `/api/attempts/quiz` scores server-side -> Supabase.
 3. Profile: Supabase session bearer token -> `/api/profile` -> `reader_profiles`.
 4. Admin: admin cookie or authorized Supabase user -> `/api/admin/*` -> service-role database operations.
+5. Listen first: `/api/content/passages` adds `audio_url` when the public `passage-audio` bucket holds an MP3 named after the hash of the passage text (`lib/server/passage-audio.ts`). Without a file, or if it fails to play, the browser's Hindi voice reads the passage.
 
 ## Rules for contributors and agents
 

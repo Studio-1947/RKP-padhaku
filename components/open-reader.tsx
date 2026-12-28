@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useRef, useState } from "react";
+import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { ScoreGuide } from "@/components/reading-context";
 import { ReaderDashboard } from "@/components/reader-dashboard";
 import { QuizTab } from "@/components/quiz-tab";
@@ -24,7 +24,7 @@ const navConfig: Record<View, { icon: React.ReactNode; labelHi: string; labelEn:
   profile: { icon: <UserRound className="size-4 shrink-0 sm:size-4.5" />, labelHi: "प्रोफ़ाइल", labelEn: "Profile", shortHi: "प्रोफ़ाइल", shortEn: "Profile" },
 };
 type Status = "ready" | "recording" | "transcribing" | "details" | "result" | "unsupported";
-type Passage = { id: string; sequence: number; title: string; difficulty_editorial: string; lines: string[]; reference_text: string; word_count_whitespace: number };
+type Passage = { id: string; sequence: number; title: string; difficulty_editorial: string; lines: string[]; reference_text: string; word_count_whitespace: number; audio_url?: string | null };
 type Details = { name: string; age: string; phone: string; email: string; place: string; consent: boolean; leaderboardOptIn: boolean };
 type Leader = { reader_label: string; best_score: number };
 type StreakStats = { current: number; weekly: number; monthly: number };
@@ -228,6 +228,7 @@ export default function OpenReader({ passages: initialPassages }: Props) {
   const stoppedAt = useRef(0);
   const listeningToken = useRef(0);
   const listening = useRef(false);
+  const narration = useRef<HTMLAudioElement | null>(null);
   const startedAt = useRef(0);
   const attempts = useRef(0);
   const savedReaderRef = useRef<Details | null>(null);
@@ -349,6 +350,19 @@ export default function OpenReader({ passages: initialPassages }: Props) {
     return () => { cancelled = true; };
   }, [status, passages]);
 
+  const silenceListening = useCallback(() => {
+    listeningToken.current += 1;
+    listening.current = false;
+    narration.current?.pause();
+    narration.current = null;
+    window.speechSynthesis?.cancel();
+  }, []);
+
+  const stopListening = useCallback(() => {
+    silenceListening();
+    setSamplePlaying(false);
+  }, [silenceListening]);
+
   useEffect(() => () => {
     micLog("component cleanup");
     stoppedAt.current = Date.now();
@@ -368,10 +382,11 @@ export default function OpenReader({ passages: initialPassages }: Props) {
     microphoneStream.current = null;
     browserRecognition.current?.abort();
     browserRecognition.current = null;
-    listeningToken.current += 1;
-    listening.current = false;
-    window.speechSynthesis?.cancel();
-  }, []);
+    silenceListening();
+  }, [silenceListening]);
+
+  // Never keep reading a passage that is no longer on screen.
+  useEffect(() => () => stopListening(), [passage.id, activeView, stopListening]);
 
   function releaseMicrophone(reason = "unspecified") {
     micLog("releasing media stream", {
@@ -534,8 +549,7 @@ export default function OpenReader({ passages: initialPassages }: Props) {
       return;
     }
 
-    window.speechSynthesis?.cancel();
-    setSamplePlaying(false);
+    stopListening();
     audioChunks.current = [];
     stoppedAt.current = 0;
     startedAt.current = Date.now();
@@ -666,15 +680,34 @@ export default function OpenReader({ passages: initialPassages }: Props) {
   }
 
   function listen() {
+    if (listening.current || samplePlaying) { stopListening(); return; }
+    if (passage.audio_url) playNarration(passage.audio_url);
+    else speakPassage();
+  }
+
+  function playNarration(url: string) {
+    silenceListening();
+    const token = listeningToken.current;
+    const audio = new Audio(url);
+    narration.current = audio;
+    listening.current = true;
+    setSamplePlaying(true);
+    setError("");
+    audio.onended = () => { if (listeningToken.current === token) stopListening(); };
+    // A failed load reports through both onerror and play(); speakPassage() moves
+    // the token on, so only the first one falls back to the browser voice.
+    const fallBack = () => {
+      if (listeningToken.current !== token) return;
+      silenceListening();
+      speakPassage();
+    };
+    audio.onerror = fallBack;
+    audio.play().catch(fallBack);
+  }
+
+  function speakPassage() {
     const synth = window.speechSynthesis;
-    if (!synth || typeof SpeechSynthesisUtterance === "undefined") { setError(t.voiceError); return; }
-    if (listening.current || samplePlaying) {
-      listeningToken.current += 1;
-      listening.current = false;
-      synth.cancel();
-      setSamplePlaying(false);
-      return;
-    }
+    if (!synth || typeof SpeechSynthesisUtterance === "undefined") { setSamplePlaying(false); setError(t.voiceError); return; }
     const token = listeningToken.current + 1;
     listeningToken.current = token;
     listening.current = true;
