@@ -9,7 +9,7 @@
   font-family: var(--font-ui), "Noto Sans Devanagari", sans-serif; color: var(--ink);
   -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
 }
-.k-attract h1, .k-shell h1, .k-shell h2, .k-idle h2, .k-mark, .k-hung strong, .k-cover b, .k-big-score, .k-podium i, .k-rain { font-family: var(--font-display), "Noto Serif Devanagari", serif; font-weight: 400; }
+.k-attract h1, .k-shell h1, .k-shell h2, .k-idle h2, .k-hung strong, .k-big-score, .k-podium i, .k-rain { font-family: var(--font-display), "Noto Serif Devanagari", serif; font-weight: 400; }
 .k-shell h1, .k-shell h2, .k-shell p, .k-shell dl, .k-shell dd, .k-shell ol { margin: 0; }
 .k-shell ol { padding: 0; list-style: none; }
 
@@ -109,8 +109,10 @@
 @keyframes k-sway { from { transform: rotate(-1.4deg); } to { transform: rotate(1.4deg); } }
 @keyframes k-tug { 40% { transform: rotate(-5deg) scale(.97); } 75% { transform: rotate(3deg); } }
 .k-hung.is-practice { background: var(--red); color: var(--page); } .k-hung.is-quiz { background: var(--blue); color: var(--page); } .k-hung.is-leaderboard { background: var(--page); } .k-hung.is-books { background: var(--navy); color: var(--page); }
-.k-mark { position: absolute; top: 0; left: 0; right: 0; height: 58%; overflow: hidden; font-size: min(18vw, 35vh); line-height: 1.2; text-align: center; color: var(--page); }
-.is-practice .k-mark { font-size: min(26vw, 50vh); line-height: 1.05; } .is-leaderboard .k-mark { color: var(--red); }
+/* The mascot acts out each activity on a pale panel, because red disappears on the red cover. */
+.k-mark { flex: 1; align-self: stretch; min-height: 0; margin: -18px -18px 12px -8px; padding: 12px 8px 0; border-radius: 0 12px 0 0; background: var(--pose) center bottom / contain no-repeat content-box, radial-gradient(circle at 50% 45%, #fff, var(--sky) 85%); }
+.is-practice .k-mark { --pose: url("/kiosk/card-practice.webp"); } .is-quiz .k-mark { --pose: url("/kiosk/card-quiz.webp"); }
+.is-leaderboard .k-mark { --pose: url("/kiosk/card-leaderboard.webp"); } .is-books .k-mark { --pose: url("/kiosk/card-books.webp"); }
 .k-hung strong { font-size: clamp(1.5rem, 2.7vw, 2.5rem); line-height: 1.2; }
 .k-hung small { font-size: clamp(1rem, 1.35vw, 1.2rem); font-weight: 600; }
 .k-greet { display: flex; align-items: flex-end; gap: 22px; }
@@ -203,14 +205,32 @@
 .k-rest { align-self: start; max-height: 100%; overflow-y: auto; padding: 4px 18px !important; border-radius: 12px; background: var(--page); } .k-rest li:last-child { border: 0; } .k-rest li { display: flex; align-items: center; gap: 18px; padding: 13px 6px; border-bottom: 2px solid rgba(41, 41, 97, .25); font-size: 1.25rem; } .k-rest i { width: 2ch; font-style: normal; font-weight: 800; } .k-rest strong { flex: 1; overflow: hidden; font-weight: 600; text-overflow: ellipsis; }
 
 /* Books */
-.k-books { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--gap); height: 100%; }
-.k-shelf { display: grid; grid-template: repeat(2, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr)); gap: 18px; min-height: 0; }
-.k-shelf button { min-height: 0; padding: 0; border: 0; border-radius: 4px 12px 12px 4px; background: none; cursor: pointer; transition: transform .25s cubic-bezier(.2, .9, .3, 1.4); }
-.k-shelf button[aria-pressed="true"] { transform: translateY(-6px) rotate(-3deg); outline: 5px solid var(--blue); outline-offset: 3px; }
-.k-cover { display: flex; flex-direction: column; justify-content: space-between; height: 100%; padding: 18px 16px 14px 26px; border-radius: inherit; text-align: left; box-shadow: inset 10px 0 0 rgba(0, 0, 0, .18), 0 8px 18px rgb(41 41 97 / .18); }
-.k-cover b { font-size: clamp(1.3rem, 2.5vw, 2.6rem); line-height: 1.2; } .k-cover small { font-size: 1rem; font-weight: 600; }
-.k-book-detail { display: flex; flex-direction: column; animation: k-in .3s; } .k-book-detail h1 { color: var(--ink); font-size: clamp(2.2rem, 4.4vw, 4rem); line-height: 1.2; } .k-book-detail h2 { color: var(--ink); font-size: 1.5rem; } .k-book-detail > p { margin-top: 14px; font-size: 1.3rem; line-height: 1.5; }
-.k-qr { display: flex; align-items: center; gap: 18px; margin-top: auto; padding-top: 18px; } .k-qr img { width: min(150px, 22vh); height: auto; } .k-qr strong { display: block; font-size: 1.25rem; } .k-qr p { font-size: 1.05rem; line-height: 1.4; overflow-wrap: anywhere; }
+.k-books { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--gap); height: 100%; }
+/* Real covers stand on two shelves, whole and never cropped. */
+.k-shelf { display: grid; grid-template: repeat(2, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr)); gap: 22px 0; min-height: 0; }
+.k-shelf button { position: relative; display: flex; align-items: flex-end; justify-content: center; min-height: 0; padding: 0 10px 14px; border: 0; background: none; cursor: pointer; }
+.k-shelf button::after { content: ""; position: absolute; inset: auto 0 0; height: 14px; background: var(--navy); box-shadow: 0 8px 14px rgb(41 41 97 / .18); }
+.k-shelf img, .k-book-detail header img { border-radius: 2px 6px 6px 2px; box-shadow: 0 0 0 1px rgb(41 41 97 / .12), 0 8px 18px rgb(41 41 97 / .28); }
+.k-shelf img { width: auto; height: auto; max-width: 100%; max-height: 100%; transform-origin: 50% 100%; transition: transform .25s cubic-bezier(.2, .9, .3, 1.4); }
+.k-shelf button[aria-pressed="true"] img { transform: translateY(-8px) rotate(-3deg); outline: 5px solid var(--blue); outline-offset: 3px; }
+.k-shelf button:active img { transform: scale(.96); }
+/* Cover and title on a sky band, details on white, the QR code always in view at the foot. */
+.k-book-detail { --pad: clamp(16px, 2vw, 36px); display: flex; flex-direction: column; overflow: hidden; padding: 0; animation: k-in .3s; }
+.k-book-detail header { display: flex; flex: none; align-items: flex-end; gap: var(--pad); padding: var(--pad) var(--pad) 0; background: var(--sky); }
+.k-book-detail header img { flex: none; width: auto; height: clamp(120px, 31vh, 330px); margin-bottom: -22px; }
+.k-book-detail header div { min-width: 0; align-self: center; padding-bottom: 8px; }
+.k-book-detail header p { font-size: clamp(1rem, 1.3vw, 1.25rem); font-weight: 600; color: var(--blue); }
+.k-book-detail h1 { font-size: clamp(1.9rem, 3.6vw, 4rem); line-height: 1.25; } .k-book-detail h2 { font-size: clamp(1.2rem, 1.7vw, 1.8rem); }
+.k-book-body { display: flex; flex: 1; flex-direction: column; justify-content: space-evenly; gap: 14px; min-height: 0; overflow-y: auto; padding: 36px var(--pad) 14px; }
+.k-book-story { font-size: clamp(1.1rem, 1.45vw, 1.5rem); line-height: 1.55; }
+.k-book-body dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.k-book-body dl div { padding-top: 8px; border-top: 3px solid var(--navy); }
+.k-book-body dt { font-size: 1rem; line-height: 1.35; } .k-book-body dd { font-size: clamp(1.1rem, 1.4vw, 1.45rem); font-weight: 700; line-height: 1.35; }
+.k-book-body h3 { margin: 0; font-size: 1.1rem; font-weight: 700; } .k-book-body section p { font-size: clamp(1rem, 1.2vw, 1.2rem); line-height: 1.5; }
+.k-qr { display: flex; flex: none; align-items: center; gap: 18px; padding: 14px var(--pad); background: var(--navy); color: var(--page); } .k-qr img { width: clamp(92px, 14vh, 130px); height: auto; padding: 9px; background: var(--page); } .k-qr strong { display: block; font-size: 1.3rem; } .k-qr p { font-size: 1.05rem; line-height: 1.4; overflow-wrap: anywhere; }
+
+@media (orientation: landscape) and (max-height: 780px) { .k-book-detail header img { height: 24vh; } .k-book-body { gap: 8px; padding-top: 30px; } .k-book-story { line-height: 1.45; } .k-qr { padding-block: 10px; } .k-qr img { width: 92px; } }
+@media (orientation: landscape) and (max-height: 640px) { .k-book-body section { display: none; } .k-book-detail header img { height: 20vh; } .k-book-body dd { font-size: 1rem; } .k-qr { padding-block: 6px; } .k-qr strong { font-size: 1.1rem; } .k-qr p { font-size: .95rem; } }
 
 /* Account screens reuse the existing profile components on a light page */
 .k-account { height: 100%; overflow-y: auto; } .k-account .k-tabs { margin-bottom: 14px; }
@@ -230,8 +250,8 @@
 @media (orientation: landscape) and (max-aspect-ratio: 3 / 2) { .k-scene { background-position-x: 40%; } .k-attract .k-attract-mascot { right: 3vw; height: 46vh; } }
 @media (orientation: portrait) {
   .k-shell { overflow-y: auto; } .k-screen { min-height: min-content; } .k-bar { grid-template-columns: auto 1fr; } .k-bar .k-logo, .k-bar-gap { display: none; } .k-bar-end { grid-column: 2; }
-  .k-chip { font-size: .95rem; } .k-hang { grid-template-columns: 1fr 1fr; } .k-hung { height: 30vh; } .k-mark { font-size: 18vh; } .is-practice .k-mark { font-size: 28vh; }
-  .k-split, .k-books, .k-board-body { grid-template-columns: minmax(0, 1fr); grid-auto-flow: row; height: auto; } .k-panel { margin-top: 0; } .k-podium { height: 40vh; } .k-shelf { grid-auto-rows: 24vh; }
+  .k-chip { font-size: .95rem; } .k-hang { grid-template-columns: 1fr 1fr; } .k-hung { height: 30vh; }
+  .k-split, .k-books, .k-board-body { grid-template-columns: minmax(0, 1fr); grid-auto-flow: row; height: auto; } .k-panel { margin-top: 0; } .k-podium { height: 40vh; } .k-shelf { grid-template-rows: repeat(2, 26vh); }
   .k-read { grid-template: auto auto auto / minmax(0, 1fr); height: auto; } .k-dock { grid-template-columns: 1fr 1fr; } .k-mic { grid-column: 1 / -1; grid-row: 1; } .k-string { height: 92px; }
   .k-greet .k-mascot { height: 13vh; margin-top: 0; } .k-attract .k-attract-mascot { right: 4vw; height: 29vh; } .k-attract-copy { top: 7vh; bottom: auto; } .k-attract h1 { font-size: 8.4vw; } .k-scene { top: auto; height: 62vh; background-position: 62% bottom; -webkit-mask-image: linear-gradient(transparent, #000 12%); mask-image: linear-gradient(transparent, #000 12%); }
 }
