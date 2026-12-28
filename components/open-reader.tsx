@@ -746,7 +746,7 @@ export default function OpenReader({ passages: initialPassages, quiz, onFinish, 
       <dl className="k-metrics">{[[t.accuracy, score.accuracy], [t.fluency, score.fluency], [t.completion, score.completion]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}%</dd><i><b style={{ width: `${value}%` }} /></i></div>)}</dl>
       <p className="k-pace">{tr(`आपने ${score.wordsPerMinute} शब्द प्रति मिनट की गति से पढ़ा।`, `You read at ${score.wordsPerMinute} words per minute.`)}</p>
       {recordingUrl && <label className="k-replay"><span>{tr("अपनी आवाज़ सुनें", "Hear yourself")}</span><audio controls controlsList="nodownload" src={recordingUrl} /></label>}
-      <div className="k-actions"><button className="k-button is-gold" onClick={(event) => open("quiz", event)}>{tr("अब क्विज़ खेलें", "Now try the quiz")}</button><button className="k-button is-line" onClick={() => { resetAttempt(); nextPassage(); }}><Shuffle />{t.newPassage}</button><button className="k-button is-line" onClick={resetAttempt}><RotateCcw />{t.retry}</button></div>
+      <div className="k-actions"><button className="k-button is-main" onClick={(event) => open("quiz", event)}>{tr("अब क्विज़ खेलें", "Now try the quiz")}</button><button className="k-button is-line" onClick={() => { resetAttempt(); nextPassage(); }}><Shuffle />{t.newPassage}</button><button className="k-button is-line" onClick={resetAttempt}><RotateCcw />{t.retry}</button></div>
       <ScoreGuide hindi={hindi} />
     </div>
   </div> : <div className="k-read">
@@ -765,7 +765,7 @@ export default function OpenReader({ passages: initialPassages, quiz, onFinish, 
   return <main className={`k-shell is-${activeView}`}>
     <header className="k-bar">
       {activeView === "home" ? <span className="k-bar-gap" /> : <button className="k-chip" disabled={occupied} onClick={(event) => open("home", event)}><ArrowLeft />{tr("सभी खेल", "All activities")}</button>}
-      <BrandLogo on={activeView === "leaderboard" ? "light" : "dark"} className="k-logo" />
+      <BrandLogo on="light" className="k-logo" />
       <div className="k-bar-end">
         <button className="k-chip" disabled={occupied} onClick={() => setLanguage(hindi ? "en" : "hi")}><Languages />{hindi ? "English" : "हिंदी"}</button>
         <AuthControls hindi={hindi} onAuthenticated={refreshSavedReader} onProfile={() => open("profile")} />

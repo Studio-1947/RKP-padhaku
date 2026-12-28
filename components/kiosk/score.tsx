@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 const BITS = "अआइकखगचजटतनपमरलवसह".split("");
-const COLORS = ["#ffc229", "#fff6e6", "#f7a3b9", "#7fd6cf"];
+const COLORS = ["#d61f27", "#11458c", "#292961", "#8fabd0"];
 
 /** Counts up to the score; good scores also shake letters loose from the line. */
 export function BigScore({ value, label }: { value: number; label: string }) {

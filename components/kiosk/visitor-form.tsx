@@ -51,7 +51,7 @@ export function VisitorForm({ hindi, initial, saving, error, privacy, requireCon
     {canJoinLeaderboard && <label className="k-check"><input type="checkbox" checked={details.leaderboardOptIn !== false} onChange={(event) => setDetails({ ...details, leaderboardOptIn: event.target.checked })} /><span>{tr("मेरा स्कोर लीडरबोर्ड पर दिखाएँ। मेरा पहला नाम सबको दिखेगा।", "Show my score on the leaderboard. My first name will be public.")}</span></label>}
     {requireConsent && <label className={`k-check ${consentMissing ? "is-missing" : ""}`}><input type="checkbox" checked={consent} onChange={(event) => { setConsent(event.target.checked); setConsentMissing(false); }} /><span>{tr("राजकमल मेरे स्कोर के लिए ये विवरण इस्तेमाल कर सकता है।", "Rajkamal may use these details for my score.")}{consentMissing && <em role="alert"> {tr("आगे बढ़ने के लिए इसे चुनें।", "Tick this to continue.")}</em>}</span></label>}
     {error && <p className="k-form-error" role="alert">{error}</p>}
-    <button className="k-button is-gold" disabled={saving}>{saving ? tr("सहेजा जा रहा है…", "Saving…") : submitLabel}</button>
+    <button className="k-button is-main" disabled={saving}>{saving ? tr("सहेजा जा रहा है…", "Saving…") : submitLabel}</button>
     <p className="k-fine">{privacy}</p>
   </form>;
 }

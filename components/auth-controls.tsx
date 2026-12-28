@@ -184,43 +184,43 @@ export function AuthControls({ hindi, onAuthenticated, onProfile }: Props) {
               </h2>
             </div>
           </div>
-          <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="grid size-10 place-items-center rounded-full text-stone-500 hover:bg-stone-900/5"><X className="size-5" /></button>
+          <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="grid size-10 place-items-center rounded-full text-[#5c5b86] hover:bg-stone-900/5"><X className="size-5" /></button>
         </div>
         <form onSubmit={submit} className="mt-5 grid gap-4">
           
           {(mode === "signup" || mode === "otp-send" || mode === "otp-verify") && (
-            <label className="text-sm font-semibold text-stone-700">{hindi ? "फ़ोन" : "Phone"}<input required type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className="auth-input" /></label>
+            <label className="text-sm font-semibold text-[#292961]">{hindi ? "फ़ोन" : "Phone"}<input required type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className="auth-input" /></label>
           )}
 
           {mode === "signup" && (
             <>
-              <label className="text-sm font-semibold text-stone-700">{hindi ? "पहला नाम" : "First Name"}<input required type="text" value={firstName} onChange={(e) => setFirstName(e.target.value)} className="auth-input" /></label>
-              <label className="text-sm font-semibold text-stone-700">{hindi ? "अंतिम नाम" : "Last Name"}<input required type="text" value={lastName} onChange={(e) => setLastName(e.target.value)} className="auth-input" /></label>
+              <label className="text-sm font-semibold text-[#292961]">{hindi ? "पहला नाम" : "First Name"}<input required type="text" value={firstName} onChange={(e) => setFirstName(e.target.value)} className="auth-input" /></label>
+              <label className="text-sm font-semibold text-[#292961]">{hindi ? "अंतिम नाम" : "Last Name"}<input required type="text" value={lastName} onChange={(e) => setLastName(e.target.value)} className="auth-input" /></label>
             </>
           )}
 
           {(mode === "signin" || mode === "signup" || mode === "forgot-password" || mode === "otp-send" || mode === "otp-verify") && (
-            <label className="text-sm font-semibold text-stone-700">Email<input required type="email" autoComplete="off" value={email} onChange={(event) => setEmail(event.target.value)} className="auth-input" /></label>
+            <label className="text-sm font-semibold text-[#292961]">Email<input required type="email" autoComplete="off" value={email} onChange={(event) => setEmail(event.target.value)} className="auth-input" /></label>
           )}
 
           {mode === "reset-password" && (
             <>
-              <label className="text-sm font-semibold text-stone-700">{hindi ? "रीसेट टोकन" : "Reset Token"}<input required type="text" value={resetToken} onChange={(e) => setResetToken(e.target.value)} className="auth-input" /></label>
-              <label className="text-sm font-semibold text-stone-700">{hindi ? "नया पासवर्ड" : "New Password"}<span className="password-input-wrap"><input required minLength={6} type={showPassword ? "text" : "password"} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className="auth-input" /><button type="button" onClick={() => setShowPassword((value) => !value)} aria-label="Toggle password" className="password-toggle">{showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}</button></span></label>
+              <label className="text-sm font-semibold text-[#292961]">{hindi ? "रीसेट टोकन" : "Reset Token"}<input required type="text" value={resetToken} onChange={(e) => setResetToken(e.target.value)} className="auth-input" /></label>
+              <label className="text-sm font-semibold text-[#292961]">{hindi ? "नया पासवर्ड" : "New Password"}<span className="password-input-wrap"><input required minLength={6} type={showPassword ? "text" : "password"} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className="auth-input" /><button type="button" onClick={() => setShowPassword((value) => !value)} aria-label="Toggle password" className="password-toggle">{showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}</button></span></label>
             </>
           )}
 
           {mode === "otp-verify" && (
-            <label className="text-sm font-semibold text-stone-700">OTP<input required type="text" value={otp} onChange={(e) => setOtp(e.target.value)} className="auth-input" /></label>
+            <label className="text-sm font-semibold text-[#292961]">OTP<input required type="text" value={otp} onChange={(e) => setOtp(e.target.value)} className="auth-input" /></label>
           )}
 
           {(mode === "signin" || mode === "signup") && (
-            <label className="text-sm font-semibold text-stone-700">{hindi ? "पासवर्ड" : "Password"}<span className="password-input-wrap"><input required minLength={6} type={showPassword ? "text" : "password"} autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} className="auth-input" /><button type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? (hindi ? "पासवर्ड छिपाएँ" : "Hide password") : (hindi ? "पासवर्ड दिखाएँ" : "Show password")} className="password-toggle">{showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}</button></span></label>
+            <label className="text-sm font-semibold text-[#292961]">{hindi ? "पासवर्ड" : "Password"}<span className="password-input-wrap"><input required minLength={6} type={showPassword ? "text" : "password"} autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} className="auth-input" /><button type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? (hindi ? "पासवर्ड छिपाएँ" : "Hide password") : (hindi ? "पासवर्ड दिखाएँ" : "Show password")} className="password-toggle">{showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}</button></span></label>
           )}
 
-          {message && <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-[#b42332]" role="alert">{message}</p>}
+          {message && <p className="rounded-xl bg-[#f3f0f3] px-3 py-2 text-sm text-[#d61f27]" role="alert">{message}</p>}
           
-          <button disabled={busy} className="rounded-full bg-[#b42332] px-5 py-3 font-bold text-white">
+          <button disabled={busy} className="rounded-full bg-[#d61f27] px-5 py-3 font-bold text-white">
             {busy ? (hindi ? "कृपया प्रतीक्षा करें…" : "Please wait…") : 
              mode === "forgot-password" ? (hindi ? "लिंक भेजें" : "Send Link") :
              mode === "reset-password" ? (hindi ? "पासवर्ड बदलें" : "Reset Password") :
@@ -234,16 +234,16 @@ export function AuthControls({ hindi, onAuthenticated, onProfile }: Props) {
         <div className="mt-4 flex flex-col items-center gap-3">
           {mode === "signin" && (
             <>
-              <button type="button" onClick={() => { setMode("forgot-password"); setMessage(""); }} className="text-sm font-bold text-stone-500 hover:text-stone-800">{hindi ? "पासवर्ड भूल गए?" : "Forgot Password?"}</button>
-              <button type="button" onClick={() => { setMode("otp-send"); setMessage(""); }} className="text-sm font-bold text-stone-500 hover:text-stone-800">{hindi ? "OTP से साइन इन करें" : "Sign in with OTP"}</button>
+              <button type="button" onClick={() => { setMode("forgot-password"); setMessage(""); }} className="text-sm font-bold text-[#5c5b86] hover:text-[#292961]">{hindi ? "पासवर्ड भूल गए?" : "Forgot Password?"}</button>
+              <button type="button" onClick={() => { setMode("otp-send"); setMessage(""); }} className="text-sm font-bold text-[#5c5b86] hover:text-[#292961]">{hindi ? "OTP से साइन इन करें" : "Sign in with OTP"}</button>
             </>
           )}
           
           {mode !== "signin" && mode !== "signup" && (
-            <button type="button" onClick={() => { setMode("signin"); setMessage(""); }} className="text-sm font-bold text-stone-500 hover:text-stone-800">{hindi ? "वापस साइन इन पर जाएँ" : "Back to Sign in"}</button>
+            <button type="button" onClick={() => { setMode("signin"); setMessage(""); }} className="text-sm font-bold text-[#5c5b86] hover:text-[#292961]">{hindi ? "वापस साइन इन पर जाएँ" : "Back to Sign in"}</button>
           )}
 
-          <button type="button" onClick={() => { setMode(mode === "signup" ? "signin" : "signup"); setMessage(""); }} className="text-sm font-bold text-[#b42332]">{mode === "signup" ? (hindi ? "पहले से खाता है? साइन इन करें" : "Already have an account? Sign in") : (hindi ? "नया खाता बनाएँ" : "Create a new account")}</button>
+          <button type="button" onClick={() => { setMode(mode === "signup" ? "signin" : "signup"); setMessage(""); }} className="text-sm font-bold text-[#d61f27]">{mode === "signup" ? (hindi ? "पहले से खाता है? साइन इन करें" : "Already have an account? Sign in") : (hindi ? "नया खाता बनाएँ" : "Create a new account")}</button>
         </div>
       </section>
     </div>, document.body)}

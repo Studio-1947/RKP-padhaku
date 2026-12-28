@@ -60,7 +60,7 @@ export function VoiceString({ mode, getStream }: { mode: Mode; getStream: () => 
           else if (mode === "busy" && !still) offset = height * 0.2 * Math.exp(-(((place - ((now / 1400) % 1.3) + 0.15) * 9) ** 2));
           if (x === 0) pen.moveTo(x, middle + offset); else pen.lineTo(x, middle + offset);
         }
-        pen.strokeStyle = ["#ffc229", "rgba(255,246,230,.55)", "rgba(247,163,185,.5)"][strand];
+        pen.strokeStyle = ["#d61f27", "rgba(17,69,140,.6)", "rgba(41,41,97,.35)"][strand];
         pen.lineWidth = strand ? 3 : 8;
         pen.lineCap = "round";
         pen.stroke();
