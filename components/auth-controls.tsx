@@ -170,9 +170,9 @@ export function AuthControls({ hindi, onAuthenticated, onProfile }: Props) {
     {signedIn ? <div className="account-menu-wrap"><button type="button" onClick={() => setAccountMenuOpen((value) => !value)} className="account-avatar" aria-label={hindi ? "खाता मेनू" : "Account menu"} aria-expanded={accountMenuOpen}>{avatarUrl ? <img src={avatarUrl} alt="" onError={() => setAvatarUrl("")} /> : emailAddress.slice(0, 1).toUpperCase()}</button>{accountMenuOpen && <div className="account-menu" role="menu"><p>{emailAddress}</p><button type="button" onClick={() => { setAccountMenuOpen(false); onProfile(); }} role="menuitem"><UserRound className="size-4" />{hindi ? "प्रोफ़ाइल" : "Profile"}</button><button type="button" onClick={() => void signOut()} role="menuitem"><LogOut className="size-4" />{hindi ? "साइन आउट" : "Sign out"}</button></div>}</div> : <button type="button" onClick={() => setOpen(true)} className="reader-auth-button" aria-label={hindi ? "साइन इन" : "Sign in"}><LogIn className="size-4" /><span>{hindi ? "साइन इन" : "Sign in"}</span></button>}
     {open && createPortal(<div className="auth-dialog-backdrop" role="presentation" onMouseDown={() => setOpen(false)}>
       <section role="dialog" aria-modal="true" aria-label={hindi ? "खाता" : "Account"} className="auth-dialog" onMouseDown={(event) => event.stopPropagation()}>
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <BrandLogo className="h-7 w-auto text-[#b42332] dark:text-[#fceeed]" />
+        <div className="flex items-start justify-between gap-4">
+          <div className="grid gap-4">
+            <BrandLogo on="light" className="h-10 w-auto" />
             <div>
               <p className="padhaku-eyebrow">{hindi ? "आपका खाता" : "YOUR ACCOUNT"}</p>
               <h2 className="serif text-2xl font-bold">
@@ -200,7 +200,7 @@ export function AuthControls({ hindi, onAuthenticated, onProfile }: Props) {
           )}
 
           {(mode === "signin" || mode === "signup" || mode === "forgot-password" || mode === "otp-send" || mode === "otp-verify") && (
-            <label className="text-sm font-semibold text-stone-700">Email<input required type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} className="auth-input" /></label>
+            <label className="text-sm font-semibold text-stone-700">Email<input required type="email" autoComplete="off" value={email} onChange={(event) => setEmail(event.target.value)} className="auth-input" /></label>
           )}
 
           {mode === "reset-password" && (
@@ -215,7 +215,7 @@ export function AuthControls({ hindi, onAuthenticated, onProfile }: Props) {
           )}
 
           {(mode === "signin" || mode === "signup") && (
-            <label className="text-sm font-semibold text-stone-700">{hindi ? "पासवर्ड" : "Password"}<span className="password-input-wrap"><input required minLength={6} type={showPassword ? "text" : "password"} autoComplete={mode === "signin" ? "current-password" : "new-password"} value={password} onChange={(event) => setPassword(event.target.value)} className="auth-input" /><button type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? (hindi ? "पासवर्ड छिपाएँ" : "Hide password") : (hindi ? "पासवर्ड दिखाएँ" : "Show password")} className="password-toggle">{showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}</button></span></label>
+            <label className="text-sm font-semibold text-stone-700">{hindi ? "पासवर्ड" : "Password"}<span className="password-input-wrap"><input required minLength={6} type={showPassword ? "text" : "password"} autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} className="auth-input" /><button type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? (hindi ? "पासवर्ड छिपाएँ" : "Hide password") : (hindi ? "पासवर्ड दिखाएँ" : "Show password")} className="password-toggle">{showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}</button></span></label>
           )}
 
           {message && <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-[#b42332]" role="alert">{message}</p>}

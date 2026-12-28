@@ -5,6 +5,7 @@
 | Area | Primary locations | Responsibility |
 | --- | --- | --- |
 | UI | `app/`, `components/` | Reader practice, authentication, profile, quiz, and admin screens. |
+| Kiosk | `components/kiosk/`, `components/open-reader.tsx` | Landscape shared-tablet UI: idle screen, activities and per-visitor sign-out. Timings and books are set in `components/kiosk/config.ts`. |
 | Public API | `app/api/content`, `app/api/openapi.json` | Published passages and quiz questions without quiz answer keys. |
 | Reader API | `app/api/attempts`, `app/api/profile`, `app/api/reader` | Authenticated profile and scoring persistence. |
 | Admin API | `app/api/admin` | Content administration, moderation, and overview. |

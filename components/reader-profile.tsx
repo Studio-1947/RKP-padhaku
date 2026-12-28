@@ -153,7 +153,7 @@ export function ReaderProfile({ hindi, refresh, onSignedOut }: { hindi: boolean;
     </div>
     <section className="reader-club-card">
       <div className="reader-card-orb reader-card-orb-one" /><div className="reader-card-orb reader-card-orb-two" />
-      <div className="reader-card-top"><span className="flex items-center gap-1.5"><BrandLogo className="h-5 w-auto text-white/90" />RAJKAMAL</span><span>READER CLUB</span></div>
+      <div className="reader-card-top"><BrandLogo on="dark" className="h-9 w-auto" /><span>READER CLUB</span></div>
       <div className="reader-card-chip" aria-hidden="true"><i /><i /><i /></div>
       <div className="reader-card-number">{details.phone ? `•••• •••• ${details.phone.replace(/\D/g, "").slice(-4)}` : "•••• •••• ••••"}</div>
       <div className="reader-card-bottom"><div><small>{hindi ? "पाठक" : "READER"}</small><strong>{details.name || (hindi ? "पाठक" : "Reader")}</strong></div><div><small>{hindi ? "सदस्य" : "MEMBER SINCE"}</small><strong>{details.memberSince ? new Date(details.memberSince).toLocaleDateString(hindi ? "hi-IN" : "en-IN", { month: "short", year: "numeric" }) : "—"}</strong></div></div>

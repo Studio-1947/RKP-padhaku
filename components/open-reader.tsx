@@ -1,34 +1,32 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
+import { ArrowLeft, Ear, Languages, LogOut, Mic, RotateCcw, Shuffle, Square } from "lucide-react";
 import { ScoreGuide } from "@/components/reading-context";
 import { ReaderDashboard } from "@/components/reader-dashboard";
-import { QuizTab } from "@/components/quiz-tab";
 import { ReaderProfile } from "@/components/reader-profile";
 import { AuthControls } from "@/components/auth-controls";
 import { BrandLogo } from "@/components/brand-logo";
-import { downloadScoreCard as downloadScoreCardImage } from "@/lib/score-card";
-import { BookOpen, FileCode, HelpCircle, Info, Languages, Mic, Moon, Play, RotateCcw, Share2, Sun, Timer, TrendingUp, Trophy, UserRound, Volume2, X } from "lucide-react";
+import { BooksScreen } from "@/components/kiosk/books";
+import { HomeScreen, type Activity } from "@/components/kiosk/home";
+import { LeaderboardScreen } from "@/components/kiosk/leaderboard";
+import { Bubble, Mascot } from "@/components/kiosk/mascot";
+import { QuizScreen } from "@/components/kiosk/quiz";
+import { BigScore, cheer } from "@/components/kiosk/score";
+import { VisitorForm } from "@/components/kiosk/visitor-form";
+import { VoiceString } from "@/components/kiosk/voice-string";
 import { ReadingScore, scoreReading } from "@/lib/scoring";
-import { loadSavedReaderDetails, saveReaderAttempt } from "@/lib/reader-storage";
+import { loadSavedReaderDetails, saveReaderAttempt, type ReaderDetails } from "@/lib/reader-storage";
+import type { QuizItem } from "@/lib/quiz-playable";
 import { createClient } from "@/utils/supabase/client";
 
 type Language = "hi" | "en";
-type View = "practice" | "quiz" | "leaderboard" | "progress" | "profile";
+type View = "home" | Activity | "progress" | "profile";
 
-const navConfig: Record<View, { icon: React.ReactNode; labelHi: string; labelEn: string; shortHi: string; shortEn: string }> = {
-  practice: { icon: <BookOpen className="size-4 shrink-0 sm:size-4.5" />, labelHi: "आज का पाठ", labelEn: "Today’s reading", shortHi: "पाठ", shortEn: "Read" },
-  quiz: { icon: <HelpCircle className="size-4 shrink-0 sm:size-4.5" />, labelHi: "क्विज़", labelEn: "Quiz", shortHi: "क्विज़", shortEn: "Quiz" },
-  leaderboard: { icon: <Trophy className="size-4 shrink-0 sm:size-4.5" />, labelHi: "लीडरबोर्ड", labelEn: "Leaderboard", shortHi: "लीडरबोर्ड", shortEn: "Leaderboard" },
-  progress: { icon: <TrendingUp className="size-4 shrink-0 sm:size-4.5" />, labelHi: "मेरी प्रगति", labelEn: "My progress", shortHi: "प्रगति", shortEn: "Progress" },
-  profile: { icon: <UserRound className="size-4 shrink-0 sm:size-4.5" />, labelHi: "प्रोफ़ाइल", labelEn: "Profile", shortHi: "प्रोफ़ाइल", shortEn: "Profile" },
-};
 type Status = "ready" | "recording" | "transcribing" | "details" | "result" | "unsupported";
-type Passage = { id: string; sequence: number; title: string; difficulty_editorial: string; lines: string[]; reference_text: string; word_count_whitespace: number; audio_url?: string | null };
+export type Passage = { id: string; sequence: number; title: string; difficulty_editorial: string; lines: string[]; reference_text: string; word_count_whitespace: number; audio_url?: string | null };
 type Details = { name: string; age: string; phone: string; email: string; place: string; consent: boolean; leaderboardOptIn: boolean };
-type Leader = { reader_label: string; best_score: number };
-type StreakStats = { current: number; weekly: number; monthly: number };
-type Props = { passages: Passage[] };
+type Props = { passages: Passage[]; quiz: QuizItem[]; onFinish: () => void; onBusy: (busy: boolean) => void };
 type TranscriptSource = "browser" | "server";
 const MAX_RECORDING_SECONDS = 90;
 type SpeechRecognitionResultEventLike = {
@@ -142,25 +140,6 @@ const copy = {
 
 const emptyScore: ReadingScore = { total: 0, accuracy: 0, fluency: 0, completion: 0, consistency: 0, wordsRead: 0, expectedWords: 0, wordsPerMinute: 0, xp: 0 };
 
-function calculateStreakStats(timestamps: string[]): StreakStats {
-  const dateKey = (date: Date) => date.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
-  const activeDays = new Set(timestamps.map(value => dateKey(new Date(value))));
-  const today = new Date();
-  const day = new Date(today);
-  if (!activeDays.has(dateKey(day))) day.setDate(day.getDate() - 1);
-  let current = 0;
-  while (activeDays.has(dateKey(day))) {
-    current += 1;
-    day.setDate(day.getDate() - 1);
-  }
-  const monday = new Date(today);
-  monday.setHours(0, 0, 0, 0);
-  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
-  const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
-  const dates = [...activeDays].map(value => new Date(`${value}T00:00:00+05:30`));
-  return { current, weekly: dates.filter(value => value >= monday && value <= today).length, monthly: dates.filter(value => value >= monthStart && value <= today).length };
-}
-
 const micLog = (event: string, details: Record<string, unknown> = {}) => {
   console.info(`[Rajkamal Reader][mic] ${event}`, { at: new Date().toISOString(), ...details });
 };
@@ -185,11 +164,10 @@ function speechChunks(lines: string[], maxLength = 150) {
   return chunks;
 }
 
-export default function OpenReader({ passages: initialPassages }: Props) {
+export default function OpenReader({ passages: initialPassages, quiz, onFinish, onBusy }: Props) {
   const [passages, setPassages] = useState<Passage[]>(initialPassages);
   const [language, setLanguage] = useState<Language>("hi");
-  const [darkMode, setDarkMode] = useState(false);
-  const [activeView, setActiveView] = useState<View>("practice");
+  const [activeView, setActiveView] = useState<View>("home");
   const [index, setIndex] = useState(0);
   const [status, setStatus] = useState<Status>("ready");
   const [seconds, setSeconds] = useState(0);
@@ -211,12 +189,9 @@ export default function OpenReader({ passages: initialPassages }: Props) {
   const resolveRecognitionFinish = useRef<(() => void) | null>(null);
   const recognitionRetries = useRef(0);
   const [details, setDetails] = useState<Details>({ name: "", age: "", phone: "", email: "", place: "", consent: false, leaderboardOptIn: true });
-  const [errors, setErrors] = useState<Partial<Record<keyof Details, string>>>({});
-  const [topLeaders, setTopLeaders] = useState<Leader[]>([]);
+  const [activeLine, setActiveLine] = useState(-1);
   const [savedReader, setSavedReader] = useState<Details | null>(null);
-  const [streakStats, setStreakStats] = useState<StreakStats>({ current: 0, weekly: 0, monthly: 0 });
   const [completedPassageIds, setCompletedPassageIds] = useState<Set<string>>(new Set());
-  const [modalScoreVisible, setModalScoreVisible] = useState(false);
   const passageIndexInitialized = useRef(false);
   const mediaRecorder = useRef<MediaRecorder | null>(null);
   const microphoneStream = useRef<MediaStream | null>(null);
@@ -238,7 +213,7 @@ export default function OpenReader({ passages: initialPassages }: Props) {
     let cancelled = false;
     const timer = window.setTimeout(() => {
       void fetch("/api/content/passages").then((response) => response.ok ? response.json() : null).then((payload: { passages?: Passage[] } | null) => {
-        if (!cancelled && payload?.passages?.length) { setPassages(payload.passages); setIndex(0); }
+        if (!cancelled && payload?.passages?.length) { setPassages(payload.passages); setIndex(Math.floor(Math.random() * payload.passages.length)); }
       }).catch(() => undefined);
     }, 0);
     return () => { cancelled = true; window.clearTimeout(timer); };
@@ -267,18 +242,6 @@ export default function OpenReader({ passages: initialPassages }: Props) {
   }
 
   useEffect(() => {
-    const stored = window.localStorage.getItem("rkp-theme");
-    const dark = stored === "dark" || (!stored && window.matchMedia("(prefers-color-scheme: dark)").matches);
-    document.documentElement.classList.toggle("dark", dark);
-    const frame = window.requestAnimationFrame(() => setDarkMode(dark));
-    return () => window.cancelAnimationFrame(frame);
-  }, []);
-
-  function toggleTheme() {
-    const next = !darkMode; setDarkMode(next); window.localStorage.setItem("rkp-theme", next ? "dark" : "light"); document.documentElement.classList.toggle("dark", next);
-  }
-
-  useEffect(() => {
     if (!recording) return;
     const timer = window.setInterval(() => setSeconds(Math.floor((Date.now() - startedAt.current) / 1000)), 500);
     return () => window.clearInterval(timer);
@@ -289,20 +252,6 @@ export default function OpenReader({ passages: initialPassages }: Props) {
     const started = Date.now();
     const timer = window.setInterval(() => setTranscriptionSeconds(Math.floor((Date.now() - started) / 1000)), 1000);
     return () => window.clearInterval(timer);
-  }, [status]);
-
-  useEffect(() => {
-    if (status !== "details") return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") closeDetailsModal();
-    };
-    window.addEventListener("keydown", closeOnEscape);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", closeOnEscape);
-    };
   }, [status]);
 
   useEffect(() => {
@@ -321,32 +270,27 @@ export default function OpenReader({ passages: initialPassages }: Props) {
 
   useEffect(() => {
     let cancelled = false;
-    async function loadLeaders() {
+    // Signed-in readers continue with a passage they have not read yet.
+    async function loadHistory() {
       try {
         const supabase = createClient();
-        const [{ data }, { data: auth }] = await Promise.all([
-          supabase.rpc("practice_leaderboard"),
-          supabase.auth.getUser(),
-        ]);
-        if (!cancelled) setTopLeaders((data ?? []).slice(0, 3));
-        if (auth.user) {
-          const { data: history } = await supabase.from("reading_attempts").select("created_at,passage_id").order("created_at", { ascending: false }).limit(370);
-          if (!cancelled && history) {
-            setStreakStats(calculateStreakStats(history.map(row => row.created_at)));
-            const doneIds = new Set(history.map(row => row.passage_id));
-            setCompletedPassageIds(doneIds);
-            if (!passageIndexInitialized.current) {
-              passageIndexInitialized.current = true;
-              const firstUnseen = passages.findIndex((item) => !doneIds.has(item.id));
-              if (firstUnseen !== -1) setIndex(firstUnseen);
-            }
-          }
+        const { data: auth } = await supabase.auth.getUser();
+        if (!auth.user) return;
+        const { data: history } = await supabase.from("reading_attempts").select("passage_id").order("created_at", { ascending: false }).limit(370);
+        if (cancelled || !history) return;
+        const doneIds = new Set(history.map((row) => row.passage_id));
+        setCompletedPassageIds(doneIds);
+        if (!passageIndexInitialized.current) {
+          passageIndexInitialized.current = true;
+          setIndex((current) => {
+            if (!doneIds.has(passages[current]?.id)) return current;
+            const unseen = passages.findIndex((item) => !doneIds.has(item.id));
+            return unseen === -1 ? current : unseen;
+          });
         }
-      } catch {
-        if (!cancelled) setTopLeaders([]);
-      }
+      } catch { /* history only affects passage order */ }
     }
-    void loadLeaders();
+    void loadHistory();
     return () => { cancelled = true; };
   }, [status, passages]);
 
@@ -361,6 +305,7 @@ export default function OpenReader({ passages: initialPassages }: Props) {
   const stopListening = useCallback(() => {
     silenceListening();
     setSamplePlaying(false);
+    setActiveLine(-1);
   }, [silenceListening]);
 
   useEffect(() => () => {
@@ -404,16 +349,9 @@ export default function OpenReader({ passages: initialPassages }: Props) {
   }
 
   function resetAttempt() {
-    setStatus("ready"); setSeconds(0); setTranscript(""); setScore(emptyScore); setError(""); setErrors({}); setTranscriptionStatus(""); setTranscriptSource("browser");
-    setModalScoreVisible(false);
+    setStatus("ready"); setSeconds(0); setTranscript(""); setScore(emptyScore); setError(""); setTranscriptionStatus(""); setTranscriptSource("browser");
     browserFinalTranscript.current = "";
     browserLatestTranscript.current = "";
-  }
-
-  function closeDetailsModal() {
-    // Closing (by mistake or on purpose) keeps the transcript/score around so the
-    // reader can resume and save it later instead of losing a completed reading.
-    setStatus("ready");
   }
 
   function nextPassage() {
@@ -635,7 +573,8 @@ export default function OpenReader({ passages: initialPassages }: Props) {
             // Go straight to the result view instead of the save modal, which would only fail.
             setStatus("result");
           } else {
-            setError(caught instanceof Error ? caught.message : t.processingError);
+            const crowded = caught instanceof Error && /too many|429/i.test(caught.message);
+            setError(crowded ? (language === "hi" ? "अभी बहुत लोग पढ़ रहे हैं। थोड़ी देर में फिर कोशिश करें, तब तक क्विज़ खेलें!" : "Lots of people are reading right now. Try again in a while, and play the quiz meanwhile!") : t.processingError);
             setStatus("ready");
           }
         }
@@ -693,12 +632,19 @@ export default function OpenReader({ passages: initialPassages }: Props) {
     listening.current = true;
     setSamplePlaying(true);
     setError("");
+    const ends = passage.lines.map((_, line) => passage.lines.slice(0, line + 1).join("").length);
+    audio.ontimeupdate = () => {
+      if (listeningToken.current !== token || !audio.duration) return;
+      const spoken = (audio.currentTime / audio.duration) * ends[ends.length - 1];
+      setActiveLine(ends.findIndex((end) => spoken <= end));
+    };
     audio.onended = () => { if (listeningToken.current === token) stopListening(); };
     // A failed load reports through both onerror and play(); speakPassage() moves
     // the token on, so only the first one falls back to the browser voice.
     const fallBack = () => {
       if (listeningToken.current !== token) return;
       silenceListening();
+      setActiveLine(-1);
       speakPassage();
     };
     audio.onerror = fallBack;
@@ -746,163 +692,96 @@ export default function OpenReader({ passages: initialPassages }: Props) {
     speakNext();
   }
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const next: Partial<Record<keyof Details, string>> = {};
-    if (!details.name.trim()) next.name = t.missing;
-    if (details.age) {
-      const age = Number(details.age);
-      if (!Number.isInteger(age) || age < 5 || age > 120) next.age = t.ageError;
-    }
-    if (details.phone && details.phone.replace(/\D/g, "").length < 10) next.phone = t.phoneError;
-    if (details.email && !/^\S+@\S+\.\S+$/.test(details.email)) next.email = t.emailError;
-    setErrors(next);
-    if (Object.keys(next).length) return;
+  async function submit(entered: ReaderDetails) {
+    const chosen: Details = { ...details, ...entered, consent: true, leaderboardOptIn: transcriptSource === "server" && entered.leaderboardOptIn === true };
+    setDetails(chosen);
     setIsSaving(true); setError("");
     try {
-      await saveReaderAttempt({ details: { ...details, leaderboardOptIn: transcriptSource === "server" && details.leaderboardOptIn }, passage, transcript, durationSeconds: seconds, score, scoringSource: transcriptSource, proof: transcriptionProof });
-      const persisted = { ...details, leaderboardOptIn: transcriptSource === "server" && details.leaderboardOptIn };
-      savedReaderRef.current = persisted;
-      setSavedReader(persisted);
-      setModalScoreVisible(true);
+      await saveReaderAttempt({ details: chosen, passage, transcript, durationSeconds: seconds, score, scoringSource: transcriptSource, proof: transcriptionProof });
+      savedReaderRef.current = chosen;
+      setSavedReader(chosen);
+      setStatus("result");
     } catch {
-      setError(language === "hi" ? "आपके विवरण save नहीं हो पाए। Supabase setup और internet connection जाँचें।" : "We could not save your result. Check the Supabase setup and internet connection.");
+      setError(tr("स्कोर सेव नहीं हो पाया। इंटरनेट जाँचकर फिर कोशिश करें।", "We couldn't save your score. Check the internet and try again."));
     } finally { setIsSaving(false); }
   }
 
-  async function share() {
-    const message = language === "hi" ? `मैंने “${passage.title}” पढ़ा और ${score.total}/100 स्कोर किया।` : `I read “${passage.title}” and scored ${score.total}/100.`;
-    if (navigator.share) await navigator.share({ title: "Rajkamal Reader", text: message });
-    else { await navigator.clipboard.writeText(message); setError(t.copied); }
+  const tr = (hi: string, en: string) => language === "hi" ? hi : en;
+  const occupied = busy || isSaving;
+  useEffect(() => { onBusy(occupied || samplePlaying); }, [occupied, samplePlaying, onBusy]);
+
+  // While recording, light each line once the live transcript has reached it.
+  const readingLine = useMemo(() => {
+    const spoken = transcript.trim() ? transcript.trim().split(/\s+/).length : 0;
+    let total = 0;
+    return passage.lines.findIndex((line) => { total += line.trim().split(/\s+/).length; return spoken < total; });
+  }, [passage.lines, transcript]);
+  const litLine = samplePlaying ? activeLine : recording ? readingLine : -1;
+
+  function open(view: View, event?: MouseEvent<HTMLElement>) {
+    // The new screen opens out from the point that was touched.
+    const root = document.documentElement.style;
+    root.setProperty("--tap-x", `${event?.clientX || window.innerWidth / 2}px`);
+    root.setProperty("--tap-y", `${event?.clientY || window.innerHeight / 2}px`);
+    if (view === "practice" && status === "result") resetAttempt();
+    setActiveView(view);
   }
 
-  function downloadScoreCard() {
-    downloadScoreCardImage({
-      readerName: savedReader?.name || details.name || (language === "hi" ? "पाठक" : "Reader"),
-      kicker: language === "hi" ? "हिंदी साहित्यिक पाठ" : "HINDI LITERARY PASSAGE",
-      title: passage.title,
-      totalScore: score.total,
-      metrics: [
-        { label: language === "hi" ? "शुद्धता" : "ACCURACY", value: `${score.accuracy}%` },
-        { label: language === "hi" ? "प्रवाह" : "FLUENCY", value: `${score.fluency}%` },
-        { label: language === "hi" ? "गति" : "SPEED", value: `${score.wordsPerMinute} WPM` },
-      ],
-      hindi: language === "hi",
-      filename: "rajkamal-reading-score.png",
-    });
-  }
+  const hindi = language === "hi";
+  const refreshKey = `${status}-${profileRefreshKey}`;
+  const speech = error ? error
+    : recording ? (transcript ? tr("सुन रहा हूँ… बहुत अच्छे!", "I'm listening… lovely!") : browserHint || tr("सुन रहा हूँ… आराम से पढ़िए।", "I'm listening… take your time."))
+    : status === "transcribing" ? tr("ज़रा रुकिए, स्कोर बना रहा हूँ…", "One moment, working out your score…")
+    : samplePlaying ? tr("ध्यान से सुनिए, फिर आपकी बारी!", "Listen closely, then it's your turn!")
+    : tr("तैयार हों तो माइक छुएँ और ज़ोर से पढ़ें।", "When you're ready, touch the mic and read aloud.");
 
-  const field = "mt-1.5 w-full rounded-xl border border-stone-300 bg-white px-3 py-3 outline-none focus:border-[#b42332] focus:ring-2 focus:ring-[#b42332]/15";
-  const statusTitle = recording ? t.recording : status === "transcribing" ? t.transcribing : t.ready;
-  const statusHelp = recording ? t.recordingHelp : status === "transcribing" ? (transcriptionStatus || t.transcribingHelp) : t.help;
+  const practice = status === "details" ? <div className="k-split">
+    <div className="k-side"><Mascot mood="cheer" /><Bubble>{tr("पढ़ लिया! स्कोर किसके नाम लिखूँ?", "Done! Whose name goes on the score?")}</Bubble></div>
+    <div className="k-panel"><VisitorForm key={profileRefreshKey} hindi={hindi} initial={details} saving={isSaving} error={error} privacy={t.privacy} canJoinLeaderboard={transcriptSource === "server"} submitLabel={tr("मेरा स्कोर दिखाएँ", "Show my score")} onSubmit={(entered) => void submit(entered)} /></div>
+  </div> : status === "result" ? <div className="k-split">
+    <div className="k-side"><BigScore value={score.total} label={t.score} /><h1>{cheer(score.total, hindi)}</h1><Mascot mood={score.total >= 55 ? "cheer" : "hello"} /></div>
+    <div className="k-panel">
+      <h2>{passage.title}</h2>
+      {error && <p className="k-form-error" role="alert">{error}</p>}
+      <dl className="k-metrics">{[[t.accuracy, score.accuracy], [t.fluency, score.fluency], [t.completion, score.completion]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}%</dd><i><b style={{ width: `${value}%` }} /></i></div>)}</dl>
+      <p className="k-pace">{tr(`आपने ${score.wordsPerMinute} शब्द प्रति मिनट की गति से पढ़ा।`, `You read at ${score.wordsPerMinute} words per minute.`)}</p>
+      {recordingUrl && <label className="k-replay"><span>{tr("अपनी आवाज़ सुनें", "Hear yourself")}</span><audio controls controlsList="nodownload" src={recordingUrl} /></label>}
+      <div className="k-actions"><button className="k-button is-gold" onClick={(event) => open("quiz", event)}>{tr("अब क्विज़ खेलें", "Now try the quiz")}</button><button className="k-button is-line" onClick={() => { resetAttempt(); nextPassage(); }}><Shuffle />{t.newPassage}</button><button className="k-button is-line" onClick={resetAttempt}><RotateCcw />{t.retry}</button></div>
+      <ScoreGuide hindi={hindi} />
+    </div>
+  </div> : <div className="k-read">
+    <article className="k-page" lang="hi"><h1>{passage.title}</h1>{passage.lines.map((line, position) => <p key={`${position}-${line}`} className={litLine === position ? "is-lit" : litLine > position ? "is-read" : ""}>{line}</p>)}</article>
+    <aside className="k-coach"><Mascot mood={status === "transcribing" ? "think" : recording || samplePlaying ? "listen" : "hello"} /><Bubble tone={error ? "alert" : ""}>{status === "unsupported" ? t.unsupported : speech}</Bubble></aside>
+    <div className={`k-dock ${recording ? "is-live" : ""}`} aria-busy={status === "transcribing"}>
+      <VoiceString mode={recording ? "live" : status === "transcribing" ? "busy" : "idle"} getStream={() => microphoneStream.current} />
+      <button className="k-button is-line" onClick={listen} disabled={busy} aria-pressed={samplePlaying}><Ear />{samplePlaying ? t.stopListen : t.listen}</button>
+      {recording ? <button className="k-mic is-live" onClick={finishRecording}><Square /><span>{tr("पढ़ लिया", "I'm done")}<time>{elapsed}</time></span></button>
+        : <button className="k-mic" onClick={startRecording} disabled={status === "transcribing"}><Mic /><span>{status === "transcribing" ? tr("जाँच रहा हूँ…", "Checking…") : tr("पढ़ना शुरू करें", "Start reading")}{status === "transcribing" && <time>{transcriptionSeconds}s</time>}</span></button>}
+      <button className="k-button is-line" onClick={nextPassage} disabled={busy}><Shuffle />{t.newPassage}</button>
+      <p className="k-fine">{status === "transcribing" ? transcriptionStatus : tr("स्कोर बनाने के लिए आपकी रिकॉर्डिंग एक सुरक्षित सेवा को भेजी जाती है।", "Your recording is sent to a secure service to work out your score.")}</p>
+    </div>
+  </div>;
 
-  return <main className="padhaku-shell min-h-screen pb-24">
-    <header className="reader-topbar"><div className="reader-topbar-inner">
-      <div className="flex shrink-0 items-center">
-        <BrandLogo className="h-7 w-auto sm:h-8 lg:h-9.5" />
+  return <main className={`k-shell is-${activeView}`}>
+    <header className="k-bar">
+      {activeView === "home" ? <span className="k-bar-gap" /> : <button className="k-chip" disabled={occupied} onClick={(event) => open("home", event)}><ArrowLeft />{tr("सभी खेल", "All activities")}</button>}
+      <BrandLogo on={activeView === "leaderboard" ? "light" : "dark"} className="k-logo" />
+      <div className="k-bar-end">
+        <button className="k-chip" disabled={occupied} onClick={() => setLanguage(hindi ? "en" : "hi")}><Languages />{hindi ? "English" : "हिंदी"}</button>
+        <AuthControls hindi={hindi} onAuthenticated={refreshSavedReader} onProfile={() => open("profile")} />
+        <button className="k-chip is-finish" disabled={occupied} onClick={onFinish}><LogOut />{tr("हो गया", "Finish")}</button>
       </div>
-      <nav className="desktop-reader-nav" aria-label={language === "hi" ? "मुख्य नेविगेशन" : "Main navigation"}>
-        {(["practice", "quiz", "leaderboard", "progress", "profile"] as View[]).map((view) => {
-          const item = navConfig[view];
-          return (
-            <button key={view} disabled={busy} aria-current={activeView === view ? "page" : undefined} className={activeView === view ? "active" : ""} onClick={() => setActiveView(view)}>
-              {item.icon}
-              <span>{language === "hi" ? item.labelHi : item.labelEn}</span>
-            </button>
-          );
-        })}
-      </nav>
-      <div className="flex shrink-0 items-center gap-2"><button type="button" disabled={busy} onClick={toggleTheme} className="reader-icon-button" aria-label={darkMode ? "Use light theme" : "Use dark theme"}>{darkMode ? <Sun className="size-4" /> : <Moon className="size-4" />}</button><button disabled={busy} onClick={() => setLanguage(language === "hi" ? "en" : "hi")} className="flex items-center gap-1.5 rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs font-bold text-[#7e1421] sm:gap-2 sm:px-4 sm:text-sm lg:px-5 lg:text-base disabled:cursor-wait disabled:opacity-50"><Languages className="size-3.5 sm:size-4 lg:size-4.5" />{language === "hi" ? "English" : "हिंदी"}</button><AuthControls hindi={language === "hi"} onAuthenticated={refreshSavedReader} onProfile={() => setActiveView("profile")} /></div>
-    </div></header>
-    {activeView === "practice" ? <section className="padhaku-practice">
-      <div className="padhaku-intro"><div><p className="padhaku-eyebrow">{language === "hi" ? "हिंदी रीडिंग स्कोर" : "HINDI READING SCORE"}</p><h1>{language === "hi" ? "पढ़िए, रिकॉर्ड कीजिए, स्कोर बढ़ाइए।" : "Read, record, improve your score."}</h1><p>{language === "hi" ? "आज का छोटा हिंदी पाठ अपनी आवाज़ में पढ़ें।" : "Read today’s short Hindi passage in your own voice."}</p></div><button onClick={nextPassage} disabled={busy} className="padhaku-new"><RotateCcw className="size-4" />{t.newPassage}</button></div>
-      <div className="padhaku-grid">
-        <article className="padhaku-card">
-          <div className="padhaku-title-row"><div><h2>{passage.title}</h2></div><button onClick={listen} disabled={busy} aria-pressed={samplePlaying} className={samplePlaying ? "speaking" : ""}><span><Volume2 className="size-4" /></span>{samplePlaying ? t.stopListen : t.listen}</button></div>
-          <div className="padhaku-passage">{passage.lines.map((line) => <p key={line}>{line}</p>)}</div>
-          <div className="padhaku-meta"><span>{passage.word_count_whitespace} {language === "hi" ? "शब्द" : "words"}</span><span>{language === "hi" ? "लगभग 1 मिनट" : "about 1 minute"}</span><span>हिंदी</span></div>
-          <section className={`padhaku-record ${busy ? "active" : ""}`} aria-live="polite" aria-busy={status === "transcribing"}>
-            <div className="padhaku-record-copy"><strong>{statusTitle}</strong><span>{statusHelp}</span></div>
-            <div className="padhaku-record-actions"><span><Timer className="size-4" />{elapsed}</span>{recording ? <button onClick={finishRecording} className="recording"><Mic className="size-4" />{t.finish}</button> : <button onClick={startRecording} disabled={status === "transcribing"}><Play className="size-4 fill-current" />{t.start}</button>}</div>
-            {recording && <div className="padhaku-wave">{Array.from({ length: 18 }).map((_, item) => <i key={item} className="audio-bar" style={{ height: `${20 + ((item * 23) % 65)}%` }} />)}</div>}
-            {recording && <p className="padhaku-error" translate="no">{transcript || browserHint}</p>}
-            {status === "transcribing" && <div className="transcription-loader col-span-full" role="status" aria-live="polite">
-              <span className="transcription-spinner" aria-hidden="true" />
-              <div><strong>{language === "hi" ? "आपकी आवाज़ जाँची जा रही है" : "Analyzing your recording"}</strong><p>{language === "hi" ? "कृपया यह पेज खुला रखें। इसमें कुछ सेकंड लग सकते हैं।" : "Please keep this page open. This may take a few seconds."}</p></div>
-              <time>{transcriptionSeconds}s</time>
-              <i aria-hidden="true"><b /></i>
-            </div>}
-            {recordingUrl && !recording && status !== "transcribing" && <div className="col-span-full"><p>{language === "hi" ? "अपनी रिकॉर्डिंग सुनें" : "Listen to your recording"}</p><audio controls src={recordingUrl} className="w-full" /></div>}
-            {error && <p className="padhaku-error" role="alert"><Info className="size-4" />{error}</p>}
-          </section>
-        </article>
-        <aside className="padhaku-side">
-          <section className="padhaku-leader"><div className="padhaku-side-title"><div><p>{language === "hi" ? "इस हफ्ते" : "THIS WEEK"}</p><h2>{language === "hi" ? "लीडरबोर्ड" : "Leaderboard"}</h2></div><Info className="size-5" aria-hidden="true" /></div><div className="padhaku-ranks">{topLeaders.length ? topLeaders.map((row, i) => <p key={`${i}-${row.reader_label}`}><span>{i + 1}</span><strong>{row.reader_label}</strong><b>{row.best_score}</b></p>) : <div className="padhaku-ranks-empty">{language === "hi" ? "अभी कोई सत्यापित स्कोर नहीं है।" : "No verified scores yet."}</div>}</div><button disabled={busy} onClick={() => setActiveView("leaderboard")}>{language === "hi" ? "पूरी सूची देखें →" : "View full leaderboard →"}</button></section>
-          <section className="padhaku-streak"><p>{language === "hi" ? "पढ़ाकू क्लब स्ट्रीक" : "PADHAKU CLUB STREAK"}</p><div><h2>{streakStats.current ? `${streakStats.current} ${language === "hi" ? "दिन की स्ट्रीक" : "day streak"}` : (language === "hi" ? "आज से स्ट्रीक शुरू करें" : "Start your streak today")}</h2><span aria-hidden="true">🔥</span></div><div className="streak-periods"><article><b>{streakStats.weekly}/7</b><span>{language === "hi" ? "इस हफ्ते" : "This week"}</span></article><article><b>{streakStats.monthly}</b><span>{language === "hi" ? "इस महीने" : "This month"}</span></article></div><i><b style={{ width: `${(streakStats.weekly / 7) * 100}%` }} /></i><p>{savedReader ? (language === "hi" ? "आपकी अगली रीडिंग अपने-आप स्कोर और सेव होगी।" : "Your next reading will be scored and saved automatically.") : (language === "hi" ? "पहला स्कोर सेव करने के बाद आपकी पहचान अपने-आप हो जाएगी।" : "After saving your first score, you’ll be recognized automatically.")}</p><button disabled={busy} onClick={() => setActiveView("progress")}>{language === "hi" ? "अपनी प्रगति देखें →" : "View your progress →"}</button></section>
-        </aside>
-      </div>
-      <ScoreGuide hindi={language === "hi"} />
-      {status === "unsupported" && <div className="mt-5 rounded-2xl border border-amber-300 bg-amber-50 p-5 text-sm text-amber-950">{t.unsupported}</div>}
-      {status === "details" && <div className="reader-modal fixed inset-0 z-[70] flex items-end justify-center bg-stone-950/45 p-0 sm:items-center sm:p-6" role="presentation">
-        <section role="dialog" aria-modal="true" aria-label={modalScoreVisible ? t.result : t.profileTitle} className="reader-modal-card mt-5 flex max-h-[92dvh] w-full flex-col overflow-hidden border border-[#e5b043]/70 bg-[#fffaf0]">
-          <div className="flex shrink-0 items-center justify-end gap-3 px-5 pt-4 sm:px-7 sm:pt-5">
-            <button type="button" onClick={modalScoreVisible ? resetAttempt : closeDetailsModal} aria-label={language === "hi" ? "बंद करें" : "Close"} className="-mr-2 grid size-10 shrink-0 place-items-center rounded-full text-stone-500 hover:bg-stone-900/5 hover:text-stone-800"><X className="size-5" /></button>
-          </div>
-          {modalScoreVisible ? <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6 pt-1 sm:px-7">
-            <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-start">
-              <div><p className="flex items-center gap-2 text-xs font-bold tracking-[.16em] text-[#b42332]">{t.result}</p><h2 className="serif mt-2 text-2xl font-bold sm:text-3xl">{t.great}</h2></div>
-              <div className="rounded-2xl bg-[#b42332] px-6 py-4 text-center text-white"><p className="text-xs font-bold uppercase tracking-widest text-white/70">{t.score}</p><p className="serif text-4xl font-bold">{score.total}<span className="text-lg text-white/70">/100</span></p></div>
-            </div>
-            <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4"><Metric label={t.accuracy} value={`${score.accuracy}%`} /><Metric label={t.fluency} value={`${score.fluency}%`} /><Metric label={t.completion} value={`${score.completion}%`} /><Metric label={t.speed} value={`${score.wordsPerMinute} WPM`} /></div>
-            <div className="mt-6 flex flex-col gap-3 border-t border-[#eadabb] pt-5 sm:flex-row">
-              <button onClick={resetAttempt} className="flex flex-1 items-center justify-center gap-2 rounded-full border border-[#b42332] px-4 py-3 text-sm font-bold text-[#b42332]"><RotateCcw className="size-4" />{t.retry}</button>
-              <button onClick={downloadScoreCard} className="flex flex-1 items-center justify-center rounded-full border border-[#b42332] px-4 py-3 text-sm font-bold text-[#b42332]">{language === "hi" ? "स्कोर कार्ड डाउनलोड" : "Download score card"}</button>
-              <button onClick={share} className="flex flex-1 items-center justify-center gap-2 rounded-full bg-[#b42332] px-4 py-3 text-sm font-bold text-white"><Share2 className="size-4" />{t.share}</button>
-            </div>
-          </div> : <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-4 pt-1 sm:px-7">
-              <p className="text-sm text-stone-600">{t.profileHelp}</p>
-              {error && <p className="mt-3 rounded-xl bg-red-50 px-4 py-3 text-sm text-[#b42332]" role="alert"><Info className="mr-1 inline size-4" />{error}</p>}
-              <div className="mt-5 grid gap-4 sm:grid-cols-2">
-                <FormField label={t.name} error={errors.name}><input autoFocus value={details.name} onChange={(event) => setDetails({ ...details, name: event.target.value })} autoComplete="name" className={field} /></FormField>
-                <FormField label={t.age} error={errors.age}><input value={details.age} onChange={(event) => setDetails({ ...details, age: event.target.value })} type="number" min="5" max="120" className={field} /></FormField>
-                <FormField label={t.phone} error={errors.phone}><input value={details.phone} onChange={(event) => setDetails({ ...details, phone: event.target.value })} autoComplete="tel" inputMode="tel" placeholder="+91 98765 43210" className={field} /></FormField>
-                <FormField label={t.email} error={errors.email}><input value={details.email} onChange={(event) => setDetails({ ...details, email: event.target.value })} autoComplete="email" type="email" className={field} /></FormField>
-                <div className="sm:col-span-2"><FormField label={t.place} error={errors.place}><input value={details.place} onChange={(event) => setDetails({ ...details, place: event.target.value })} autoComplete="address-level2" className={field} /></FormField></div>
-                <label className="flex items-start gap-3 text-xs leading-5 text-stone-600 sm:col-span-2"><input type="checkbox" disabled={transcriptSource !== "server"} checked={transcriptSource === "server" && details.leaderboardOptIn} onChange={event => setDetails({ ...details, leaderboardOptIn: event.target.checked })} className="mt-0.5 size-4 accent-[#b42332] disabled:opacity-40" /><span>{transcriptSource !== "server" ? (language === "hi" ? "Browser के अनुमानित स्कोर को leaderboard में शामिल नहीं किया जा सकता।" : "Unverified browser scores cannot be added to the leaderboard.") : (language === "hi" ? "अपना सर्वश्रेष्ठ स्कोर सूची में दिखाएँ। आपका पहला नाम लीडरबोर्ड पर दिखेगा।" : "Show my best score on the leaderboard. My first name will be shown publicly.")}</span></label>
-                <p className="text-xs leading-5 text-stone-500 sm:col-span-2"><Info className="mr-1 inline size-3.5" />{t.privacy}</p>
-              </div>
-            </div>
-            <div className="shrink-0 border-t border-[#eadabb] px-5 py-3.5 pb-[calc(0.875rem+env(safe-area-inset-bottom))] sm:px-7">
-              <button disabled={isSaving} className="flex w-full items-center justify-center gap-2 rounded-full bg-[#b42332] px-5 py-3 text-sm font-bold text-white hover:bg-[#7e1421] disabled:cursor-wait disabled:opacity-60">{isSaving ? t.saving : t.view}</button>
-            </div>
-          </form>}
-        </section>
-      </div>}
-      {status === "ready" && transcript && score.total > 0 && <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e5b043]/70 bg-[#fffaf0] px-5 py-4">
-        <p className="text-sm text-stone-700">{language === "hi" ? "आपका पिछला पाठ अभी सेव नहीं हुआ है।" : "Your last reading hasn't been saved yet."}</p>
-        <button onClick={() => setStatus("details")} className="rounded-full bg-[#b42332] px-4 py-2 text-sm font-bold text-white hover:bg-[#7e1421]">{language === "hi" ? "जारी रखें →" : "Resume →"}</button>
-      </div>}
-      {status === "result" && <section className="mt-5 rounded-xl border border-[#e5b043]/70 bg-[#fffaf0] p-5  sm:p-7"><div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-start"><div><p className="flex items-center gap-2 text-xs font-bold tracking-[.16em] text-[#b42332]">{t.result}</p><h2 className="serif mt-2 text-3xl font-bold">{t.great}</h2></div><div className="rounded-2xl bg-[#b42332] px-6 py-4 text-center text-white"><p className="text-xs font-bold uppercase tracking-widest text-white/70">{t.score}</p><p className="serif text-4xl font-bold">{score.total}<span className="text-lg text-white/70">/100</span></p></div></div>{error && <p className="mt-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert"><Info className="mr-1 inline size-4" />{error}</p>}<div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4"><Metric label={t.accuracy} value={`${score.accuracy}%`} /><Metric label={t.fluency} value={`${score.fluency}%`} /><Metric label={t.completion} value={`${score.completion}%`} /><Metric label={t.speed} value={`${score.wordsPerMinute} WPM`} /></div><div className="mt-6 flex flex-col gap-3 border-t border-[#eadabb] pt-5 sm:flex-row"><button onClick={resetAttempt} className="flex flex-1 items-center justify-center gap-2 rounded-full border border-[#b42332] px-4 py-3 text-sm font-bold text-[#b42332]"><RotateCcw className="size-4" />{t.retry}</button><button onClick={downloadScoreCard} className="flex flex-1 items-center justify-center rounded-full border border-[#b42332] px-4 py-3 text-sm font-bold text-[#b42332]">{language === "hi" ? "स्कोर कार्ड डाउनलोड" : "Download score card"}</button><button onClick={share} className="flex flex-1 items-center justify-center gap-2 rounded-full bg-[#b42332] px-4 py-3 text-sm font-bold text-white"><Share2 className="size-4" />{t.share}</button></div></section>}
-    </section> : activeView === "quiz" ? <QuizTab hindi={language === "hi"} /> : activeView === "profile" ? <ReaderProfile hindi={language === "hi"} refresh={`${status}-${profileRefreshKey}`} onSignedOut={refreshSavedReader} /> : <ReaderDashboard view={activeView} hindi={language === "hi"} refresh={`${status}-${profileRefreshKey}`} onPractice={() => setActiveView("practice")} />}
-    {status !== "details" && <nav className="mobile-reader-nav" aria-label={language === "hi" ? "मोबाइल नेविगेशन" : "Mobile navigation"}>
-      {(["practice", "quiz", "leaderboard", "progress", "profile"] as View[]).map((view) => {
-        const item = navConfig[view];
-        return (
-          <button key={view} disabled={busy} aria-current={activeView === view ? "page" : undefined} className={activeView === view ? "active" : ""} onClick={() => setActiveView(view)}>
-            {item.icon}
-            <span>{language === "hi" ? item.shortHi : item.shortEn}</span>
-          </button>
-        );
-      })}
-    </nav>}
+    </header>
+    <section className="k-screen" key={activeView}>
+      {activeView === "home" ? <HomeScreen hindi={hindi} name={savedReader?.name} onOpen={open} />
+        : activeView === "practice" ? practice
+        : activeView === "quiz" ? <QuizScreen hindi={hindi} builtIn={quiz} privacy={tr("यह ऐप सहमति के बाद आपके विवरण और स्कोर सहेजता है।", "With your consent, this app saves your details and score.")} onBusy={onBusy} onSaved={() => void refreshSavedReader()} />
+        : activeView === "leaderboard" ? <LeaderboardScreen hindi={hindi} onRead={() => open("practice")} />
+        : activeView === "books" ? <BooksScreen hindi={hindi} />
+        : <div className="k-account">
+          <div className="k-tabs" role="tablist"><button role="tab" aria-selected={activeView === "profile"} onClick={() => setActiveView("profile")}>{tr("प्रोफ़ाइल", "Profile")}</button><button role="tab" aria-selected={activeView === "progress"} onClick={() => setActiveView("progress")}>{tr("मेरी प्रगति", "My progress")}</button></div>
+          {activeView === "profile" ? <ReaderProfile hindi={hindi} refresh={refreshKey} onSignedOut={refreshSavedReader} /> : <ReaderDashboard hindi={hindi} refresh={refreshKey} onPractice={() => open("practice")} />}
+        </div>}
+    </section>
   </main>;
-}
-
-function FormField({ label, error, children }: { label: string; error?: string; children: React.ReactNode }) {
-  return <label className="block text-sm font-semibold text-stone-700">{label}{children}{error && <span className="mt-1 block text-xs font-medium text-[#b42332]">{error}</span>}</label>;
-}
-
-function Metric({ label, value }: { label: string; value: string }) {
-  return <div className="rounded-2xl border border-[#eadabb] bg-white px-4 py-3"><p className="text-xs font-semibold text-stone-500">{label}</p><p className="mt-1 text-xl font-bold text-stone-800">{value}</p></div>;
 }
