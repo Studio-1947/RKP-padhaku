@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Award, BarChart3, BookOpen, Download, Flame, Medal, TrendingUp, Users } from "lucide-react";
+import { Award, BookOpen, Download, Flame, TrendingUp } from "lucide-react";
 import { createClient } from "@/utils/supabase/client";
 
 type Attempt = {
@@ -13,8 +13,6 @@ type Attempt = {
   completion: number;
   words_per_minute: number;
 };
-
-type Leader = { reader_label: string; best_score: number };
 
 function downloadCsv(filename: string, rows: (string | number)[][]) {
   const csv = "\uFEFF" + rows.map((row) => row.map((cell) => `"${String(cell).replaceAll('"', '""')}"`).join(",")).join("\n");
@@ -54,16 +52,12 @@ function periodDays(attempts: Attempt[]) {
   return { weekly: uniqueDates.filter(date => date >= monday && date <= now).length, monthly: uniqueDates.filter(date => date >= monthStart && date <= now).length };
 }
 
-export function ReaderDashboard({ view, hindi, refresh, onPractice }: {
-  view: "leaderboard" | "progress";
+export function ReaderDashboard({ hindi, refresh, onPractice }: {
   hindi: boolean;
   refresh: string;
   onPractice: () => void;
 }) {
   const [attempts, setAttempts] = useState<Attempt[]>([]);
-  const [leaders, setLeaders] = useState<Leader[]>([]);
-  const [quizLeaders, setQuizLeaders] = useState<Leader[]>([]);
-  const [overallLeaders, setOverallLeaders] = useState<Leader[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
@@ -75,20 +69,7 @@ export function ReaderDashboard({ view, hindi, refresh, onPractice }: {
       setLoadError(false);
       try {
         const supabase = createClient();
-        const [
-          { data: leaderboard, error: leaderboardError },
-          { data: quizLeaderboard, error: quizError },
-          { data: overallLeaderboard, error: overallError },
-          { data: auth, error: authError },
-        ] = await Promise.all([
-          supabase.rpc("practice_leaderboard"),
-          supabase.rpc("quiz_leaderboard"),
-          supabase.rpc("overall_leaderboard"),
-          supabase.auth.getUser(),
-        ]);
-        if (leaderboardError) throw leaderboardError;
-        if (quizError) throw quizError;
-        if (overallError) throw overallError;
+        const { data: auth, error: authError } = await supabase.auth.getUser();
         if (authError && authError.name !== "AuthSessionMissingError") throw authError;
         let history: Attempt[] = [];
         if (auth.user) {
@@ -101,17 +82,11 @@ export function ReaderDashboard({ view, hindi, refresh, onPractice }: {
           history = data ?? [];
         }
         if (!cancelled) {
-          setLeaders(leaderboard ?? []);
-          setQuizLeaders(quizLeaderboard ?? []);
-          setOverallLeaders(overallLeaderboard ?? []);
           setAttempts(history);
         }
       } catch {
         if (!cancelled) {
           setLoadError(true);
-          setLeaders([]);
-          setQuizLeaders([]);
-          setOverallLeaders([]);
           setAttempts([]);
         }
       } finally {
@@ -131,23 +106,6 @@ export function ReaderDashboard({ view, hindi, refresh, onPractice }: {
 
   if (loading) return <section className="dashboard-empty" role="status"><span className="dashboard-spinner" aria-hidden="true" />{hindi ? "डेटा लोड हो रहा है…" : "Loading your reading data…"}</section>;
   if (loadError) return <section className="dashboard-empty" role="alert"><p>{hindi ? "रीडिंग डेटा अभी उपलब्ध नहीं है। कृपया दोबारा कोशिश करें।" : "Reading data is temporarily unavailable. Please try again."}</p><button onClick={() => setReloadKey(value => value + 1)}>{hindi ? "फिर कोशिश करें" : "Try again"}</button></section>;
-
-  if (view === "leaderboard") {
-    const average = leaders.length ? Math.round(leaders.reduce((sum, row) => sum + row.best_score, 0) / leaders.length) : 0;
-    return <section className="dashboard-view">
-      <ViewHeading eyebrow={hindi ? "साथ पढ़ें, आगे बढ़ें" : "READ TOGETHER, GROW TOGETHER"} title={hindi ? "लीडरबोर्ड" : "Leaderboard"} subtitle={hindi ? "हर सहभागी का सबसे अच्छा सत्यापित अभ्यास स्कोर।" : "Each participating reader’s best saved practice score."} />
-      <div className="insight-grid">
-        <Insight icon={<Users />} label={hindi ? "पाठक" : "Readers"} value={leaders.length} />
-        <Insight icon={<Medal />} label={hindi ? "शीर्ष स्कोर" : "Top score"} value={leaders[0]?.best_score ?? 0} />
-        <Insight icon={<BarChart3 />} label={hindi ? "औसत स्कोर" : "Average"} value={average} />
-      </div>
-      <div className="leaderboard-grid">
-        <LeaderboardChart hindi={hindi} title={hindi ? "पठन स्कोर" : "Passage reading"} chartClass="" leaders={leaders} filename="rajkamal-reading-leaderboard.csv" empty={hindi ? "अभी कोई सत्यापित पठन स्कोर नहीं है।" : "No verified reading scores yet."} onPractice={onPractice} />
-        <LeaderboardChart hindi={hindi} title={hindi ? "क्विज़ स्कोर" : "Quiz"} chartClass="chart-quiz" leaders={quizLeaders} filename="rajkamal-quiz-leaderboard.csv" empty={hindi ? "अभी कोई क्विज़ स्कोर नहीं है।" : "No quiz scores yet."} onPractice={onPractice} />
-        <LeaderboardChart hindi={hindi} title={hindi ? "कुल मिलाकर" : "Overall"} chartClass="chart-overall" leaders={overallLeaders} filename="rajkamal-overall-leaderboard.csv" empty={hindi ? "अभी कोई कुल स्कोर नहीं है।" : "No combined scores yet."} onPractice={onPractice} />
-      </div>
-    </section>;
-  }
 
   const recent = attempts.slice(-7);
   const nextReward = summary.streak < 21 ? 21 : summary.streak < 100 ? 100 : 365;
@@ -178,25 +136,6 @@ export function ViewHeading({ eyebrow, title, subtitle }: { eyebrow: string; tit
 
 export function Insight({ icon, label, value }: { icon: React.ReactNode; label: string; value: React.ReactNode }) {
   return <article className="insight-card"><span>{icon}</span><div><small>{label}</small><strong>{value}</strong></div></article>;
-}
-
-function LeaderboardChart({ hindi, title, chartClass, leaders, filename, empty, onPractice }: {
-  hindi: boolean;
-  title: string;
-  chartClass: string;
-  leaders: Leader[];
-  filename: string;
-  empty: string;
-  onPractice: () => void;
-}) {
-  const top = leaders.slice(0, 8);
-  return <div className="dashboard-card">
-    <div className="card-heading"><h2>{title}</h2><button onClick={() => downloadCsv(filename, [["Rank", "Reader", "Score"], ...leaders.map((row, index) => [index + 1, row.reader_label, row.best_score])])}><Download />{hindi ? "डाउनलोड" : "CSV"}</button></div>
-    {!leaders.length ? <Empty hindi={hindi} onPractice={onPractice} /> : <>
-      <div className="mini-chart">{top.map((row) => <div key={row.reader_label} className={chartClass} style={{ height: `${Math.max(6, row.best_score)}%` }}><span>{row.best_score}</span></div>)}</div>
-      <ol className="mini-leader-list">{leaders.slice(0, 5).map((row, index) => <li key={`${index}-${row.reader_label}`}><span className="rank">#{index + 1}</span><strong>{row.reader_label}</strong><b>{row.best_score}</b></li>)}</ol>
-    </>}
-  </div>;
 }
 
 function Empty({ hindi, onPractice }: { hindi: boolean; onPractice: () => void }) {

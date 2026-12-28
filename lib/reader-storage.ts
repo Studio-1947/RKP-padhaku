@@ -126,3 +126,24 @@ export async function saveReaderProfile(details: ReaderDetails) {
   await getAnonymousReaderId(details);
   return authenticatedRequest("/api/profile", details);
 }
+
+/** Signs the current visitor out on this device, whatever state the network is in. */
+export async function endReaderSession() {
+  try {
+    const supabase = createClient();
+    const { data } = await supabase.auth.getSession();
+    const token = data.session?.access_token;
+    const rkpToken = localStorage.getItem("rkp-token");
+    localStorage.removeItem("rkp-token");
+    if (token || rkpToken) void fetch("/api/auth/logout", { method: "POST", headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(rkpToken ? { "x-rkp-token": rkpToken } : {}) } }).catch(() => undefined);
+    const { error } = await supabase.auth.signOut({ scope: "local" });
+    if (error) forgetSessionCookies();
+  } catch { forgetSessionCookies(); }
+}
+
+// Supabase keeps the session when its sign-out request fails (e.g. offline).
+// On a shared tablet the next visitor must not inherit it.
+function forgetSessionCookies() {
+  document.cookie.split(";").map((part) => part.split("=")[0].trim()).filter((name) => name.startsWith("sb-"))
+    .forEach((name) => { document.cookie = `${name}=; Max-Age=0; path=/`; });
+}
