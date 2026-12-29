@@ -88,10 +88,11 @@
 .k-screen { background: var(--ground) center bottom / cover no-repeat; }
 .is-home .k-screen { background-image: url("/kiosk/home-scene.webp"); }
 .is-practice .k-screen, .is-profile .k-screen, .is-progress .k-screen { background-image: url("/kiosk/read-scene.webp"); background-position: right bottom; }
-.is-quiz .k-screen { background-image: url("/kiosk/quiz-scene.webp"); }
+/* Answers cover the wall, so it stays plain; the desk is a strip kept clear below them. */
+.is-quiz .k-screen { --desk: clamp(120px, min(19vh, 17vw), 230px); background-color: #f7f7fc; background-image: url("/kiosk/quiz-desk.webp"); background-size: auto var(--desk); }
 .is-leaderboard .k-screen { background-image: url("/kiosk/board-scene.webp"); background-position: right bottom; }
 .is-books .k-screen { background-image: url("/kiosk/library-scene.svg"); }
-.k-shell .k-screen:has(.k-split) { background-image: url("/kiosk/score-scene.webp"); background-position: left 36%; }
+.k-shell .k-screen:has(.k-split) { background-image: url("/kiosk/score-scene.webp"); background-position: left 36%; background-size: cover; }
 /* Very wide screens crop the top of the picture, so the flags are laid on again there. */
 @media (min-aspect-ratio: 17 / 10) { .is-leaderboard .k-screen { background-image: url("/kiosk/board-flags.webp"), url("/kiosk/board-scene.webp"); background-position: center top, right bottom; background-size: 100% auto, cover; } }
 /* What frames the mascot belongs to the page: a window to read by, a sunburst to win in. */
@@ -108,11 +109,12 @@
 .k-hung:active { animation: k-tug .5s; }
 @keyframes k-sway { from { transform: rotate(-1.4deg); } to { transform: rotate(1.4deg); } }
 @keyframes k-tug { 40% { transform: rotate(-5deg) scale(.97); } 75% { transform: rotate(3deg); } }
-.k-hung.is-practice { background: var(--red); color: var(--page); } .k-hung.is-quiz { background: var(--blue); color: var(--page); } .k-hung.is-leaderboard { background: var(--page); } .k-hung.is-books { background: var(--navy); color: var(--page); }
+.k-hung.is-practice { background: var(--red); color: var(--page); } .k-hung.is-quiz { background: var(--blue); color: var(--page); } .k-hung.is-leaderboard { background: var(--page); color: var(--red); box-shadow: inset 10px 0 0 rgb(214 31 39 / .2), 0 10px 24px rgb(41 41 97 / .16); } .k-hung.is-books { background: var(--navy); color: var(--page); }
 /* The mascot acts out each activity on a pale panel, because red disappears on the red cover. */
 .k-mark { flex: 1; align-self: stretch; min-height: 0; margin: -18px -18px 12px -8px; padding: 12px 8px 0; border-radius: 0 12px 0 0; background: var(--pose) center bottom / contain no-repeat content-box, radial-gradient(circle at 50% 45%, #fff, var(--sky) 85%); }
 .is-practice .k-mark { --pose: url("/kiosk/card-practice.webp"); } .is-quiz .k-mark { --pose: url("/kiosk/card-quiz.webp"); }
 .is-leaderboard .k-mark { --pose: url("/kiosk/card-leaderboard.webp"); } .is-books .k-mark { --pose: url("/kiosk/card-books.webp"); }
+.is-leaderboard .k-mark { background-image: var(--pose), radial-gradient(circle at 50% 45%, #fff, #f8d3d1 85%); } .k-hung.is-leaderboard small { color: var(--deep); }
 .k-hung strong { font-size: clamp(1.5rem, 2.7vw, 2.5rem); line-height: 1.2; }
 .k-hung small { font-size: clamp(1rem, 1.35vw, 1.2rem); font-weight: 600; }
 .k-greet { display: flex; align-items: flex-end; gap: 22px; }
@@ -178,15 +180,15 @@
 .k-beads { display: flex; justify-content: center; gap: clamp(14px, 3.4vw, 46px); margin-top: calc(var(--gap) * -1 - var(--line) - 12px) !important; position: relative; z-index: 6; }
 .k-beads li { display: grid; width: 46px; height: 46px; place-items: center; border: 4px solid var(--red); border-radius: 50%; background: var(--page); font-weight: 800; }
 .k-beads .is-done { background: var(--red); color: var(--page); } .k-beads .is-now { border-color: var(--navy); background: var(--navy); color: var(--page); transform: scale(1.22); }
-.k-quiz h1 { max-height: 34vh; overflow-y: auto; font-size: clamp(1.5rem, min(3.1vw, 5.2vh), 2.7rem); line-height: 1.35; white-space: pre-line; animation: k-in .35s; }
+.k-quiz h1 { max-height: 34vh; margin-top: -.25em; padding: .25em 0 .1em; overflow-y: auto; font-size: clamp(1.5rem, min(3.1vw, 5.2vh), 2.7rem); line-height: 1.35; white-space: pre-line; animation: k-in .35s; }
 .k-quiz h1.is-long { font-size: clamp(1.2rem, min(2.1vw, 3.6vh), 1.8rem); }
 @keyframes k-in { from { opacity: 0; transform: translateX(40px); } }
-.k-options { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(max-content, 1fr); gap: 16px; overflow-y: auto; padding: 4px; }
-.k-options button { display: flex; align-items: center; gap: 16px; min-height: 72px; max-height: 24vh; padding: 10px 24px; border: 2px solid var(--sky); border-radius: 12px; background: var(--page); color: var(--ink); font-size: clamp(1.15rem, 2.1vw, 1.8rem); font-weight: 600; line-height: 1.35; text-align: left; cursor: pointer; transition: transform .12s; }
+.k-options { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(max-content, 24vh); align-content: safe center; gap: 16px; overflow-y: auto; padding: 4px; }
+.k-options button { display: flex; align-items: center; gap: 16px; min-height: 72px; padding: 10px 24px; border: 2px solid var(--sky); border-radius: 12px; background: var(--page); color: var(--ink); font-size: clamp(1.15rem, 2.1vw, 1.8rem); font-weight: 600; line-height: 1.35; text-align: left; cursor: pointer; transition: transform .12s; }
 .k-options button:active { transform: scale(.97); }
 .k-options i { display: grid; flex: none; width: 46px; height: 46px; place-items: center; border-radius: 50%; background: var(--sky); color: var(--navy); font-style: normal; font-weight: 800; }
 .k-options button[aria-pressed="true"] { border-color: var(--blue); background: var(--blue); color: var(--page); } .k-options button[aria-pressed="true"] i { background: var(--page); color: var(--navy); }
-.k-quiz-foot { display: flex; align-items: center; justify-content: space-between; gap: 20px; } .k-quiz-foot p { font-size: 1.1rem; }
+.k-quiz-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; min-height: calc(var(--desk) - var(--gap)); } .k-quiz-foot p { max-width: 30%; margin-bottom: 18px; font-size: 1.1rem; }
 .k-review { display: grid; gap: 12px; margin-top: 14px !important; } .k-review li { display: flex; gap: 14px; padding-bottom: 12px; border-bottom: 2px solid var(--sky); font-size: 1.05rem; line-height: 1.4; }
 .k-review p { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; white-space: pre-line; font-weight: 600; } .k-review small { font-size: 1rem; }
 .k-review i { display: grid; flex: none; width: 38px; height: 38px; place-items: center; border-radius: 50%; background: var(--red); color: #fff; } .k-review .is-right i { background: var(--blue); }
@@ -232,6 +234,8 @@
 @media (orientation: landscape) and (max-height: 780px) { .k-book-detail header img { height: 24vh; } .k-book-body { gap: 8px; padding-top: 30px; } .k-book-story { line-height: 1.45; } .k-qr { padding-block: 10px; } .k-qr img { width: 92px; } }
 @media (orientation: landscape) and (max-height: 640px) { .k-book-body section { display: none; } .k-book-detail header img { height: 20vh; } .k-book-body dd { font-size: 1rem; } .k-qr { padding-block: 6px; } .k-qr strong { font-size: 1.1rem; } .k-qr p { font-size: .95rem; } }
 
+.k-visit { display: none; }
+
 /* Account screens reuse the existing profile components on a light page */
 .k-account { height: 100%; overflow-y: auto; } .k-account .k-tabs { margin-bottom: 14px; }
 .k-account .dashboard-view, .k-account .dashboard-empty { max-width: 1100px; margin: 0 auto; padding: 24px; background: var(--page); color: var(--ink); }
@@ -253,7 +257,92 @@
   .k-chip { font-size: .95rem; } .k-hang { grid-template-columns: 1fr 1fr; } .k-hung { height: 30vh; }
   .k-split, .k-books, .k-board-body { grid-template-columns: minmax(0, 1fr); grid-auto-flow: row; height: auto; } .k-panel { margin-top: 0; } .k-podium { height: 40vh; } .k-shelf { grid-template-rows: repeat(2, 26vh); }
   .k-read { grid-template: auto auto auto / minmax(0, 1fr); height: auto; } .k-dock { grid-template-columns: 1fr 1fr; } .k-mic { grid-column: 1 / -1; grid-row: 1; } .k-string { height: 92px; }
-  .k-greet .k-mascot { height: 13vh; margin-top: 0; } .k-attract .k-attract-mascot { right: 4vw; height: 29vh; } .k-attract-copy { top: 7vh; bottom: auto; } .k-attract h1 { font-size: 8.4vw; } .k-scene { top: auto; height: 62vh; background-position: 62% bottom; -webkit-mask-image: linear-gradient(transparent, #000 12%); mask-image: linear-gradient(transparent, #000 12%); }
+  .k-greet .k-mascot { height: 13vh; margin-top: 0; } }
+/* Upright start screen: greeting on top, tree and mascot between, the start button on the grass where the thumb is. */
+@media (orientation: portrait) {
+  .k-attract { --foot: calc(clamp(126px, 17vh, 210px) + env(safe-area-inset-bottom, 0px)); --tree: min(100dvh - var(--foot) - clamp(170px, 24vh, 330px), 122vw); background: linear-gradient(#fafafd calc(100% - var(--foot) - 1px), #c3daf5 0); }
+  .k-attract-copy { inset: 0; grid-template-rows: auto auto 1fr; justify-items: center; gap: 1.4vh; padding: clamp(20px, 4.5vh, 60px) 20px calc(clamp(18px, 3.2vh, 44px) + env(safe-area-inset-bottom, 0px)); text-align: center; }
+  .k-attract .k-attract-logo { height: clamp(46px, 7vh, 96px); } .k-attract h1 { margin-top: 3vh; font-size: min(12.4vw, 6.4vh); }
+  .k-attract .k-button.is-huge { align-self: end; width: 100%; max-width: 560px; }
+  .k-scene { top: auto; bottom: var(--foot); height: var(--tree); background-position: calc(57vw - var(--tree) * 1.03) 0; -webkit-mask-image: linear-gradient(transparent, #000 9%); mask-image: linear-gradient(transparent, #000 9%); }
+  .k-attract .k-attract-mascot { right: auto; left: 8vw; bottom: calc(var(--foot) - var(--tree) * .03); height: calc(var(--tree) * .44); }
 }
-@media (max-width: 700px) and (orientation: portrait) { .k-chip:not(.is-finish) { font-size: 0; gap: 0; } .k-options, .k-form-more, .k-metrics { grid-template-columns: 1fr; } .k-attract .k-attract-mascot { display: none; } .k-scene { background-position-x: 50%; } .k-button { padding-inline: 18px; } }
+/* Phones, upright: one column, the next action always within reach of a thumb. */
+@media (max-width: 700px) and (orientation: portrait) {
+  .k-attract, .k-shell, .k-idle { --gap: 14px; --line: 7px; }
+  .k-button { padding-inline: 18px; }
+
+  /* The bar stays put; the logo shrinks to its emblem. */
+  .k-shell { grid-template-columns: minmax(0, 1fr); }
+  .k-bar { position: sticky; top: 0; z-index: 7; gap: 8px; padding-block: 8px; } .k-bar-end { gap: 8px; }
+  .is-home .k-bar .k-logo { display: block; width: 46px; height: 46px; object-fit: cover; object-position: left; }
+  .k-chip, .k-shell .reader-auth-button { min-height: 46px; min-width: 46px; justify-content: center; padding: 0 11px; } .k-chip.is-finish { padding: 0 16px; }
+  .k-chip:not(.is-finish) { font-size: 0; gap: 0; } .k-shell .account-avatar { width: 46px; height: 46px; }
+
+  .k-home { gap: 14px; } .k-hang { grid-template-rows: repeat(2, minmax(168px, 1fr)); gap: 0 14px; }
+  .k-hung { --drop: 26px; height: auto; align-self: stretch; padding: 12px 12px 12px 16px; } .k-hung:nth-child(2) { --drop: 40px; } .k-hung:nth-child(3) { --drop: 18px; } .k-hung:nth-child(4) { --drop: 32px; }
+  .k-mark { margin: -12px -12px 8px -6px; padding: 8px 4px 0; } .k-hung strong { font-size: clamp(1.25rem, 5.8vw, 2rem); } .k-hung small { font-size: .95rem; line-height: 1.3; }
+  .k-greet { gap: 18px; } .k-greet .k-mascot { height: 92px; } .k-bubble { padding: 10px 16px; border-radius: 18px; font-size: 1.05rem; }
+
+  /* Reading: Kitabdost on top, the passage scrolls between, the microphone never leaves the screen. */
+  .k-read { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); gap: 0; height: calc(100% + var(--gap)); margin-bottom: calc(var(--gap) * -1); }
+  .k-shell .k-screen:has(.k-read), .k-shell .k-screen:has(.k-quiz) { min-height: 0; overflow: hidden; }
+  .k-coach { grid-row: 1; } .k-page { grid-row: 2; margin-top: 12px; padding: 16px 18px; } .k-page h1 { font-size: 1.65rem; } .k-page p { font-size: clamp(1.25rem, 5.4vw, 1.9rem); }
+  .k-coach, .k-side:not(:has(.k-big-score)) { flex-direction: row; justify-content: flex-start; gap: 20px; }
+  .k-coach .k-mascot { flex: none; height: 84px; margin-left: 10px; }
+  .k-coach .k-bubble::before, .k-side .k-bubble::before { top: 50%; left: -21px; transform: translateY(-50%) rotate(-90deg); }
+  .k-dock { grid-template-columns: 1fr auto 1fr; gap: 2px 8px; margin: 0 calc(var(--gap) * -1); padding: 10px var(--gap) 12px; background: var(--page); box-shadow: 0 -6px 20px rgb(41 41 97 / .12); }
+  .k-dock .k-button, .k-mic { flex-direction: column; justify-content: flex-start; gap: 6px; min-height: 0; padding: 0; border: 0; border-radius: 12px; background: none; font-size: 1rem; line-height: 1.25; }
+  .k-dock .k-button { align-self: start; margin-top: 12px; min-width: 84px; font-weight: 700; } .k-dock .k-button svg { width: 52px; height: 52px; padding: 13px; border: 2px solid currentColor; border-radius: 50%; background: var(--page); }
+  .k-mic, .k-mic.is-live { grid-row: auto; grid-column: auto; background: none; color: var(--ink); font-size: 1.1rem; } .k-mic svg { width: 76px; height: 76px; padding: 20px; border-radius: 50%; background: var(--red); color: var(--page); } .k-mic.is-live svg { padding: 24px; background: var(--navy); }
+  .k-mic span { justify-items: center; text-align: center; }
+  .k-string { inset: 10px 0 auto; width: 100%; height: 76px; } .k-dock .k-fine { font-size: .875rem; line-height: 1.35; }
+
+  /* Form and score: the character steps aside for the content. */
+  .k-shell .k-screen:has(.k-split) { background-image: url("/kiosk/home-scene.webp"); background-position: center bottom; } .k-panel .text-xs { font-size: .875rem; }
+  .k-split { gap: 14px; } .k-side:not(:has(.k-big-score)) .k-mascot { height: 104px; margin: 6px 0 0 18px; } .k-side .k-bubble { text-align: left; }
+  .k-side:has(.k-big-score) { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 28px; justify-items: start; padding: 4px 26px 0 6px; text-align: left; }
+  .k-big-score { white-space: nowrap; } .k-side .k-big-score b { font-size: min(5.6rem, 21vw); } .k-side .k-big-score ~ h1 { grid-column: 1; font-size: clamp(1.5rem, 6.6vw, 2.2rem); } .k-side .k-big-score ~ .k-mascot { grid-area: 1 / 2 / 3; align-self: center; height: min(140px, 34vw); } .k-side .k-big-score ~ .k-button { grid-column: 1 / -1; justify-self: stretch; margin: 10px -20px 0 0; }
+  .k-panel { padding: 18px; } .k-form-more { grid-template-columns: minmax(0, 1fr); } .k-field input { min-height: 54px; font-size: 1.2rem; }
+  /* Name form: fills the screen; spare height is shared evenly between the rows. */
+  .k-split:has(.k-form) { --m: clamp(72px, 26vh - 72px, 160px); --s: clamp(9px, 4.4vh - 16px, 26px); grid-template-rows: auto 1fr; gap: clamp(12px, 2.2vh, 20px); min-height: 100%; }
+  .k-split:has(.k-form) .k-side { gap: calc(var(--m) * .18 + 24px); } .k-split:has(.k-form) .k-side .k-mascot { height: var(--m); margin: 6px 0 calc(var(--m) * .08) calc(var(--m) * .18); }
+  .k-panel:has(.k-form) { display: grid; padding: clamp(14px, 3vh, 28px) 20px clamp(12px, 2.2vh, 20px); } .k-form { display: flex; flex-direction: column; justify-content: space-between; align-items: stretch; gap: var(--s); }
+  .k-field { gap: 8px; font-size: 1.15rem; } .k-field input { min-height: clamp(52px, 7.6vh, 72px); } .k-form .k-link { align-self: start; margin-block: calc(var(--s) * -.5); }
+  .k-form-more { gap: 16px; } .k-check { padding: 0; font-size: clamp(1.05rem, 2.2vh, 1.25rem); } .k-check span { padding-top: 3px; } .k-form .k-button { min-height: clamp(56px, 8vh, 74px); } .k-form .k-fine { text-align: center; }
+  .k-metrics { gap: 12px; } .k-metrics dd { font-size: 1.6rem; } .k-replay { flex-direction: column; align-items: stretch; gap: 6px; } .k-replay audio { flex: none; width: 100%; }
+  .k-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .k-actions .is-main { grid-column: 1 / -1; } .k-actions .is-line { padding-inline: 8px; font-size: 1rem; }
+
+  .k-quiz { grid-template-columns: minmax(0, 1fr); gap: 14px; } .k-beads { gap: 0; justify-content: space-between; margin-top: calc(var(--gap) * -1 - var(--line) + 14px) !important; } .k-beads li { width: 34px; height: 34px; border-width: 3px; font-size: .95rem; }
+  .k-quiz h1 { font-size: clamp(1.5rem, min(8.4vw, 4.4vh), 3.2rem); } .k-quiz h1.is-long { font-size: clamp(1.2rem, min(5.8vw, 2.9vh), 2.2rem); }
+  .k-options { grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(max-content, 17vh); align-content: start; gap: clamp(7px, 1.4vh, 12px); } .k-options button { min-height: clamp(46px, 8.4vh, 72px); padding: 3px 16px; gap: 16px; font-size: clamp(1.15rem, min(6vw, 2.9vh), 2.1rem); } .k-options i { width: clamp(38px, 5.6vh, 58px); height: clamp(38px, 5.6vh, 58px); font-size: 1em; }
+  .k-shell.is-quiz .k-screen:has(.k-quiz) { background-image: none; } .k-quiz { height: calc(100% + var(--gap)); } .k-quiz-foot { flex-direction: column; align-items: stretch; min-height: 0; gap: 8px; margin: 0 calc(var(--gap) * -1); padding: 10px var(--gap) 14px; background: var(--page); box-shadow: 0 -6px 20px rgb(41 41 97 / .12); } .k-quiz-foot p { max-width: none; margin: 0; font-size: 1rem; text-align: center; }
+
+  .k-board { grid-template: auto auto / minmax(0, 1fr); height: auto; align-content: start; } .k-tabs { gap: 8px; } .k-tabs button { flex: 1; min-width: 0; min-height: 50px; padding: 0 8px; font-size: 1.05rem; }
+  .k-podium { height: 38vh; gap: 8px; } .k-podium article { padding: 10px 6px; } .k-podium i { font-size: 2.6rem; } .k-podium strong { font-size: 1.1rem; } .k-podium b { font-size: 1.7rem; } .k-rest { max-height: none; } .k-rest li { gap: 12px; font-size: 1.15rem; }
+
+  /* One shelf you swipe along, so the chosen book's details show right below it. */
+  .k-books { grid-template-rows: auto auto; gap: 18px; }
+  .k-shelf { display: flex; gap: 0; margin: calc(var(--gap) * -1) calc(var(--gap) * -1) 0; padding: 22px 8px 0; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; } .k-shelf::-webkit-scrollbar { display: none; }
+  .k-shelf button { flex: none; height: clamp(130px, 21vh, 190px); padding: 0 11px 12px; scroll-snap-align: center; } .k-shelf button::after { height: 12px; } .k-shelf img { height: 100%; } .k-shelf button[aria-pressed="true"] img { outline-width: 4px; transform: translateY(-5px) rotate(-2deg); }
+  .k-book-detail { --pad: 18px; padding: 0; } .k-book-detail header img { height: 150px; } .k-book-detail h1 { font-size: clamp(1.8rem, 8vw, 2.8rem); } .k-book-body { flex: none; gap: 20px; overflow: visible; padding-bottom: 22px; } .k-book-body dl { gap: 10px; } .k-book-body dt { font-size: .95rem; } .k-book-body dd { font-size: 1.05rem; }
+
+  .auth-dialog button { min-width: 44px; } .k-idle > div { padding: 0 20px; } .k-account .dashboard-view, .k-account .dashboard-empty { padding: 16px; } .k-account { height: auto; }
+}
+/* Phones held sideways: little height, so extras go and each panel scrolls as a whole. */
+@media (orientation: landscape) and (max-height: 480px) {
+  .k-attract, .k-shell { --gap: 12px; --line: 6px; }
+  .k-attract h1 { font-size: min(5.2vw, 11vh); } .k-button.is-huge { padding: 10px 32px; font-size: 1.35rem; }
+  .k-hung { height: 54vh; padding: 10px 12px 10px 16px; } .k-hung small { display: none; } .k-hung strong { font-size: clamp(1.15rem, 2.6vw, 1.5rem); } .k-mark { margin: -10px -12px 6px -6px; padding-top: 6px; }
+  .k-greet .k-mascot { height: 23vh; margin-top: 0; } .k-bubble { padding: 8px 14px; font-size: 1rem; }
+  .k-page p { font-size: 1.2rem; } .k-mic { min-height: 62px; border-width: 5px; font-size: 1.15rem; } .k-mic svg { width: 28px; height: 28px; } .k-coach { gap: 14px; } .k-coach .k-mascot { flex-basis: 26vh; }
+  .k-side { gap: 10px; } .k-side .k-mascot { height: 34vh; } .k-side .k-big-score ~ .k-mascot { display: none; } .k-side h1 { font-size: 1.5rem; }
+  .k-panel { padding: 14px 18px; } .k-form { gap: 6px; } .k-field input { min-height: 48px; font-size: 1.15rem; } .k-check { padding: 2px 0; font-size: 1rem; } .k-link { min-height: 44px; }
+  .k-shell.is-quiz .k-screen:has(.k-quiz) { background-image: none; } .k-quiz-foot { align-items: center; min-height: 0; } .k-quiz-foot p { max-width: none; margin: 0; }
+  .k-quiz { gap: 8px; } .k-beads li { width: 34px; height: 34px; border-width: 3px; font-size: .95rem; } .k-beads { margin-top: calc(var(--gap) * -1 - var(--line) + 8px) !important; } .k-options { gap: 8px; } .k-options button { min-height: 54px; max-height: none; padding: 6px 16px; font-size: 1.1rem; } .k-options i { width: 34px; height: 34px; }
+  .k-tabs button { min-height: 44px; } .k-board { gap: 10px; } .k-podium article { padding: 6px; } .k-podium i { font-size: 1.7rem; } .k-podium strong { font-size: 1.05rem; } .k-podium b { font-size: 1.4rem; } .k-rest li { padding-block: 9px; font-size: 1.1rem; }
+  .k-book-detail { display: block; overflow-y: auto; padding: 0; } .k-book-detail header img { height: 96px; } .k-book-detail h1 { font-size: 1.7rem; } .k-book-body { gap: 14px; overflow: visible; } .k-book-body section { display: block; }
+}
+/* On a phone the QR code would point at the phone itself, so it becomes a link. */
+@media (max-width: 700px) and (orientation: portrait), (orientation: landscape) and (max-height: 480px) { .k-qr { display: grid; gap: 10px; } .k-qr img { display: none; } .k-qr p { font-size: 0; } .k-visit { display: inline-flex; min-height: 54px; font-size: 1.1rem; } }
 @media (prefers-reduced-motion: reduce) { .k-attract *, .k-shell *, .k-idle * { animation: none !important; transition: none !important; } .k-rain { display: none; } }
