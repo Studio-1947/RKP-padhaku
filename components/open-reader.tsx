@@ -194,6 +194,7 @@ export default function OpenReader({ passages: initialPassages, quiz, onFinish, 
   const [completedPassageIds, setCompletedPassageIds] = useState<Set<string>>(new Set());
   const passageIndexInitialized = useRef(false);
   const mediaRecorder = useRef<MediaRecorder | null>(null);
+  const pageRef = useRef<HTMLElement | null>(null);
   const microphoneStream = useRef<MediaStream | null>(null);
   const microphoneStarting = useRef(false);
   const audioChunks = useRef<Blob[]>([]);
@@ -717,6 +718,15 @@ export default function OpenReader({ passages: initialPassages, quiz, onFinish, 
     return passage.lines.findIndex((line) => { total += line.trim().split(/\s+/).length; return spoken < total; });
   }, [passage.lines, transcript]);
   const litLine = samplePlaying ? activeLine : recording ? readingLine : -1;
+  // A new stage starts at its top, wherever the last one was scrolled to.
+  useEffect(() => { document.querySelector(".k-shell")?.scrollTo(0, 0); }, [activeView, status]);
+  // On small screens the passage scrolls inside its card, so keep the current line in view.
+  useEffect(() => {
+    if (litLine < 0) return;
+    const line = pageRef.current?.querySelector(".is-lit");
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    line?.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" });
+  }, [litLine]);
 
   function open(view: View, event?: MouseEvent<HTMLElement>) {
     // The new screen opens out from the point that was touched.
@@ -750,7 +760,7 @@ export default function OpenReader({ passages: initialPassages, quiz, onFinish, 
       <ScoreGuide hindi={hindi} />
     </div>
   </div> : <div className="k-read">
-    <article className="k-page" lang="hi"><h1>{passage.title}</h1>{passage.lines.map((line, position) => <p key={`${position}-${line}`} className={litLine === position ? "is-lit" : litLine > position ? "is-read" : ""}>{line}</p>)}</article>
+    <article ref={pageRef} className="k-page" lang="hi"><h1>{passage.title}</h1>{passage.lines.map((line, position) => <p key={`${position}-${line}`} className={litLine === position ? "is-lit" : litLine > position ? "is-read" : ""}>{line}</p>)}</article>
     <aside className="k-coach"><Mascot mood={status === "transcribing" ? "think" : recording || samplePlaying ? "listen" : "hello"} /><Bubble tone={error ? "alert" : ""}>{status === "unsupported" ? t.unsupported : speech}</Bubble></aside>
     <div className={`k-dock ${recording ? "is-live" : ""}`} aria-busy={status === "transcribing"}>
       <VoiceString mode={recording ? "live" : status === "transcribing" ? "busy" : "idle"} getStream={() => microphoneStream.current} />

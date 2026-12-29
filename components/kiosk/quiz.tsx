@@ -47,6 +47,8 @@ export function QuizScreen({ hindi, builtIn, privacy, onBusy, onSaved }: { hindi
   const [error, setError] = useState("");
   const tr = (hi: string, en: string) => hindi ? hi : en;
 
+  useEffect(() => { document.querySelector(".k-shell")?.scrollTo(0, 0); }, [state]);
+
   const choice = (question: QuizItem, option: number) => (!hindi && question.options_en?.[option]) || question.options[option];
 
   const deal = useCallback((source: Quiz) => {
