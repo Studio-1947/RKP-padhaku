@@ -108,11 +108,12 @@
 .k-hung:active { animation: k-tug .5s; }
 @keyframes k-sway { from { transform: rotate(-1.4deg); } to { transform: rotate(1.4deg); } }
 @keyframes k-tug { 40% { transform: rotate(-5deg) scale(.97); } 75% { transform: rotate(3deg); } }
-.k-hung.is-practice { background: var(--red); color: var(--page); } .k-hung.is-quiz { background: var(--blue); color: var(--page); } .k-hung.is-leaderboard { background: var(--page); } .k-hung.is-books { background: var(--navy); color: var(--page); }
+.k-hung.is-practice { background: var(--red); color: var(--page); } .k-hung.is-quiz { background: var(--blue); color: var(--page); } .k-hung.is-leaderboard { background: var(--page); color: var(--red); box-shadow: inset 10px 0 0 rgb(214 31 39 / .2), 0 10px 24px rgb(41 41 97 / .16); } .k-hung.is-books { background: var(--navy); color: var(--page); }
 /* The mascot acts out each activity on a pale panel, because red disappears on the red cover. */
 .k-mark { flex: 1; align-self: stretch; min-height: 0; margin: -18px -18px 12px -8px; padding: 12px 8px 0; border-radius: 0 12px 0 0; background: var(--pose) center bottom / contain no-repeat content-box, radial-gradient(circle at 50% 45%, #fff, var(--sky) 85%); }
 .is-practice .k-mark { --pose: url("/kiosk/card-practice.webp"); } .is-quiz .k-mark { --pose: url("/kiosk/card-quiz.webp"); }
 .is-leaderboard .k-mark { --pose: url("/kiosk/card-leaderboard.webp"); } .is-books .k-mark { --pose: url("/kiosk/card-books.webp"); }
+.is-leaderboard .k-mark { background-image: var(--pose), radial-gradient(circle at 50% 45%, #fff, #f8d3d1 85%); } .k-hung.is-leaderboard small { color: var(--deep); }
 .k-hung strong { font-size: clamp(1.5rem, 2.7vw, 2.5rem); line-height: 1.2; }
 .k-hung small { font-size: clamp(1rem, 1.35vw, 1.2rem); font-weight: 600; }
 .k-greet { display: flex; align-items: flex-end; gap: 22px; }
